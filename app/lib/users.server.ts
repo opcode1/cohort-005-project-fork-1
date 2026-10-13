@@ -16,7 +16,8 @@ export function getUser(db: Queryable, userId: number) {
 export type User = NonNullable<ReturnType<typeof getUser>>;
 
 export type UpdateUserResult =
-  { ok: true } | { ok: false; status: 404; error: string };
+  | { ok: true }
+  | { ok: false; status: 404; error: string };
 
 /**
  * Saves a user's name and email. When the email actually changes, the same

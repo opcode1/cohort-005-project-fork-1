@@ -18,7 +18,8 @@ import {
 // ─── Raising a Refund Request ───
 
 export type RaiseResult =
-  { ok: true; refundRequestId: number; kind: PurchaseKind } | Failure;
+  | { ok: true; refundRequestId: number; kind: PurchaseKind }
+  | Failure;
 
 /**
  * Raises a Refund Request and, in the same transaction, saves the Refund
