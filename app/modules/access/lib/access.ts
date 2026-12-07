@@ -2,7 +2,15 @@ import { data } from "react-router";
 import { and, eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "~/db/schema";
-import { UserRole, courses, enrollments, purchases, users } from "~/db/schema";
+import {
+  UserRole,
+  courses,
+  enrollments,
+  lessons,
+  modules,
+  purchases,
+  users,
+} from "~/db/schema";
 import { checkPppAccess } from "~/lib/ppp";
 
 export type Db = BetterSQLite3Database<typeof schema>;
@@ -170,6 +178,28 @@ export function requireCourseManager(
     throw data("Only this course's instructor can do that.", { status: 403 });
   }
   return access;
+}
+
+function findLessonCourseId(db: Db, lessonId: number) {
+  return db
+    .select({ courseId: modules.courseId })
+    .from(lessons)
+    .innerJoin(modules, eq(modules.id, lessons.moduleId))
+    .where(eq(lessons.id, lessonId))
+    .get()?.courseId;
+}
+
+export function requireLessonAccess(
+  db: Db,
+  viewer: Viewer,
+  lessonId: number
+): SignedInAccess & { courseId: number } {
+  requireUserId(viewer);
+  const courseId = findLessonCourseId(db, lessonId);
+  if (courseId === undefined) {
+    throw data("Lesson not found.", { status: 404 });
+  }
+  return { ...requireContentAccess(db, viewer, courseId), courseId };
 }
 
 function requireRole(

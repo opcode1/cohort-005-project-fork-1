@@ -3,6 +3,7 @@ import {
   requireContentAccess as decideContentAccess,
   requireCourseManager as decideCourseManager,
   requireInstructor as decideInstructor,
+  requireLessonAccess as decideLessonAccess,
   requireInstructorOrPlatformAdmin as decideInstructorOrPlatformAdmin,
   requirePlatformAdmin as decidePlatformAdmin,
   requireUserId as decideUserId,
@@ -92,4 +93,17 @@ export function requirePlatformAdmin(
  */
 export function requireInstructor(db: Db, viewer: Viewer): { userId: number } {
   return decideInstructor(db, viewer);
+}
+
+/**
+ * Throws 401 when signed out, 404 when the lesson doesn't exist, and 403
+ * when the viewer can't see its course's content. For writes that name a
+ * lesson by id (progress, Watched time), so they can't reach other courses.
+ */
+export function requireLessonAccess(
+  db: Db,
+  viewer: Viewer,
+  lessonId: number
+): SignedInAccess & { courseId: number } {
+  return decideLessonAccess(db, viewer, lessonId);
 }

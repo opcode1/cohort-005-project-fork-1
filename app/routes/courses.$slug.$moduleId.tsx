@@ -101,12 +101,21 @@ function getModuleWithLessons(id: number) {
   const mod = db.select().from(modules).where(eq(modules.id, id)).get();
   if (!mod) return null;
 
+  // Only what the lesson list shows: this page is public, so it never carries
+  // lesson bodies or video URLs.
   const moduleLessons = db
-    .select()
+    .select({
+      id: lessons.id,
+      title: lessons.title,
+      position: lessons.position,
+      durationMinutes: lessons.durationMinutes,
+      videoUrl: lessons.videoUrl,
+    })
     .from(lessons)
     .where(eq(lessons.moduleId, id))
     .orderBy(lessons.position)
-    .all();
+    .all()
+    .map(({ videoUrl, ...lesson }) => ({ ...lesson, hasVideo: !!videoUrl }));
 
   return { ...mod, lessons: moduleLessons };
 }
@@ -358,7 +367,7 @@ export default function ModuleDetail({ loaderData }: Route.ComponentProps) {
             const status = lessonProgressMap[lesson.id];
             const isCompleted = status === LessonProgressStatus.Completed;
             const isInProgress = status === LessonProgressStatus.InProgress;
-            const hasVideo = !!lesson.videoUrl;
+            const hasVideo = lesson.hasVideo;
 
             const content = (
               <div className="flex items-center gap-3 rounded-md px-3 py-3 text-sm">

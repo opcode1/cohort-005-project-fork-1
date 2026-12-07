@@ -11,6 +11,7 @@ import {
   requireContentAccess,
   requireCourseManager,
   requireInstructor,
+  requireLessonAccess,
   requireInstructorOrPlatformAdmin,
   requirePlatformAdmin,
   requireUserId,
@@ -330,6 +331,67 @@ describe("requireCourseManager on a missing course", () => {
     expect(thrown(() => requireCourseManager(db, viewer(null), 9999))).toEqual(
       status(401)
     );
+  });
+});
+
+describe("requireLessonAccess", () => {
+  function lesson(courseId: number) {
+    const module = db
+      .insert(schema.modules)
+      .values({ courseId, title: "Module", position: 0 })
+      .returning()
+      .get();
+    return db
+      .insert(schema.lessons)
+      .values({ moduleId: module.id, title: "Lesson", position: 0 })
+      .returning()
+      .get();
+  }
+
+  it("returns the access and the lesson's course for an enrolled Student", () => {
+    const { id } = lesson(base.course.id);
+    enrol(base.user.id, base.course.id);
+    expect(requireLessonAccess(db, viewer(base.user.id), id)).toMatchObject({
+      courseId: base.course.id,
+      canViewContent: true,
+    });
+  });
+
+  it("lets a Course Manager in without an Enrollment", () => {
+    const { id } = lesson(base.course.id);
+    expect(
+      requireLessonAccess(db, viewer(base.instructor.id), id).canManageCourse
+    ).toBe(true);
+  });
+
+  it("throws 401 when signed out", () => {
+    const { id } = lesson(base.course.id);
+    expect(thrown(() => requireLessonAccess(db, viewer(null), id))).toEqual(
+      status(401)
+    );
+  });
+
+  it("throws 404 for a lesson that doesn't exist", () => {
+    expect(
+      thrown(() => requireLessonAccess(db, viewer(base.user.id), 9999))
+    ).toEqual(status(404));
+  });
+
+  it("throws 403 for a lesson in a course they aren't enrolled on", () => {
+    const { id } = lesson(base.course.id);
+    expect(
+      thrown(() => requireLessonAccess(db, viewer(base.user.id), id))
+    ).toEqual(status(403));
+  });
+
+  it("throws 403 for a Student blocked by PPP", () => {
+    const course = paidCourse(10000);
+    const { id } = lesson(course.id);
+    enrol(base.user.id, course.id);
+    buy(base.user.id, course.id, "IN");
+    expect(
+      thrown(() => requireLessonAccess(db, viewer(base.user.id, "US"), id))
+    ).toEqual(status(403));
   });
 });
 

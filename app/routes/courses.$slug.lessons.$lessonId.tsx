@@ -682,7 +682,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   let lessonProgressMap: Record<number, string> = {};
 
   if (currentUserId) {
-    if (enrolled) {
+    if (enrolled && access.canViewContent) {
       // Mark lesson as in-progress when viewed
       markLessonInProgress(currentUserId, lessonId);
       const progress = getLessonProgress(currentUserId, lessonId);
@@ -735,10 +735,12 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       ? getNote(db, currentUserId, lessonId)
       : undefined;
 
-  // Render lesson content from Markdown to HTML server-side
-  const contentHtml = lesson.content
-    ? await renderMarkdown(lesson.content)
-    : null;
+  // Lesson bodies aren't a free preview: anyone who can't see the course's
+  // content gets the title and a paywall, never the body, video or quiz.
+  const contentHtml =
+    canViewContent && lesson.content
+      ? await renderMarkdown(lesson.content)
+      : null;
 
   // Build prev/next navigation
   const allLessons = flattenCourseLessons(courseWithDetails);
@@ -748,7 +750,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
 
   // Check for quiz attached to this lesson
-  const quizRecord = getQuizByLessonId(lessonId);
+  const quizRecord = canViewContent ? getQuizByLessonId(lessonId) : undefined;
   let quiz: {
     id: number;
     title: string;
@@ -810,7 +812,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       id: mod.id,
       title: mod.title,
     },
-    lesson,
+    lesson: canViewContent
+      ? lesson
+      : { ...lesson, content: null, videoUrl: null, githubRepoUrl: null },
     contentHtml,
     lessonStatus,
     enrolled,
@@ -963,6 +967,11 @@ export async function action({ params, request }: Route.ActionArgs) {
     return { ok: true };
   }
 
+  if (intent === "mark-complete" || intent === "submit-quiz") {
+    requireContentAccess(db, await readViewer(request), course.id);
+    requireLessonInCourse(lessonId, course.id);
+  }
+
   if (intent === "mark-complete") {
     markLessonComplete(currentUserId, lessonId);
     return { success: true };
@@ -972,6 +981,10 @@ export async function action({ params, request }: Route.ActionArgs) {
     const quizId = Number(formData.get("quizId"));
     if (isNaN(quizId)) {
       throw data("Invalid quiz ID", { status: 400 });
+    }
+    // Scoring reveals the correct answers, so the quiz must be this lesson's.
+    if (getQuizByLessonId(lessonId)?.id !== quizId) {
+      throw data("Quiz not found on this lesson", { status: 404 });
     }
 
     // Collect answers: form fields named "question-{questionId}" with value = optionId
@@ -1204,12 +1217,28 @@ export default function LessonViewer({ loaderData }: Route.ComponentProps) {
             />
           )}
 
-          {!contentHtml && !lesson.videoUrl && (
+          {!canViewContent ? (
             <Card className="mb-8">
-              <CardContent className="py-12 text-center text-muted-foreground">
-                No content has been added to this lesson yet.
+              <CardContent className="space-y-4 py-12 text-center">
+                <p className="text-muted-foreground">
+                  {currentUserId
+                    ? "Enroll in this course to watch this lesson."
+                    : "Sign in and enroll in this course to watch this lesson."}
+                </p>
+                <Link to={`/courses/${course.slug}`}>
+                  <Button>View course</Button>
+                </Link>
               </CardContent>
             </Card>
+          ) : (
+            !contentHtml &&
+            !lesson.videoUrl && (
+              <Card className="mb-8">
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  No content has been added to this lesson yet.
+                </CardContent>
+              </Card>
+            )
           )}
 
           {/* Quiz Section */}
