@@ -1,7 +1,10 @@
 import { Link, isRouteErrorResponse, useSearchParams } from "react-router";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { Route } from "./+types/instructor.analytics";
-import { requireInstructorOrAdmin } from "~/lib/access.server";
+import {
+  readViewer,
+  requireInstructorOrPlatformAdmin,
+} from "~/modules/access/index.server";
 import { db } from "~/db";
 import {
   ANALYTICS_RANGES,
@@ -65,8 +68,16 @@ export function meta() {
 }
 
 export async function loader({ request, url }: Route.LoaderArgs) {
-  const viewer = await requireInstructorOrAdmin(request);
-  return getInstructorAnalytics(db, viewer, url.searchParams, new Date());
+  const { userId, isPlatformAdmin } = requireInstructorOrPlatformAdmin(
+    db,
+    await readViewer(request)
+  );
+  return getInstructorAnalytics(
+    db,
+    { userId, isAdmin: isPlatformAdmin },
+    url.searchParams,
+    new Date()
+  );
 }
 
 function MoneyCard({

@@ -18,6 +18,10 @@ _Avoid_: Teacher, Author, Creator
 A member of Cadence staff who runs the platform. Only a Platform Admin decides Refund Requests.
 _Avoid_: Admin (on its own), the team, Staff
 
+**Course Manager**:
+Someone who speaks for a course: its Instructor, or a Platform Admin. A Course Manager can always see the course's lessons, and moderates its Discussions.
+_Avoid_: Staff, Course Admin, Owner
+
 **Team Admin**:
 A Student who buys and manages a Team Licence. A Team Admin has no say over Refund Requests.
 _Avoid_: Admin (on its own)

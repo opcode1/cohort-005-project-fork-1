@@ -83,6 +83,15 @@ module.exports = {
       to: { path: "^app/db/index\\.ts$", reachable: true },
     },
 
+    {
+      name: "access-gets-db-passed-in",
+      comment:
+        "The Access module takes the database as a parameter, so its rules can be tested against an in-memory one. It may use the schema, but never reach the app's connection (app/db/index.ts), directly or through another file.",
+      severity: "error",
+      from: { path: `^${R}/access/` },
+      to: { path: "^app/db/index\\.ts$", reachable: true },
+    },
+
     // --- Layering (optional, off by default) ----------------------------------
     // Interface-hiding controls HOW you import (through the entry points).
     // Layering controls WHICH packages may depend on which. Add your own rules
