@@ -8,10 +8,7 @@ import * as schema from "~/db/schema";
 import { CourseStatus, LessonProgressStatus, UserRole } from "~/db/schema";
 import { markdown } from "~/lib/text";
 import { createTestDb, seedBaseData, type TestDb } from "~/test/setup";
-import {
-  getInstructorAnalytics,
-  type AnalyticsViewer,
-} from "./instructor-analytics.server";
+import { getInstructorAnalytics, type AnalyticsViewer } from "../index.server";
 
 const NOW = new Date("2026-10-06T12:00:00.000Z");
 const DAY = 86_400_000;

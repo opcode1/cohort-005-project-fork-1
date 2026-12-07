@@ -52,7 +52,7 @@ export type Db = BetterSQLite3Database<typeof schema>;
 /** Who is looking. Instructors see their own figures; admins may pick. */
 export type AnalyticsViewer = { userId: number; isAdmin: boolean };
 
-export type InstructorAnalytics = ReturnType<typeof getInstructorAnalytics>;
+export type InstructorAnalytics = ReturnType<typeof readInstructorAnalytics>;
 
 // "course" is the second tab; anything else falls back to the overview.
 export type AnalyticsTab = "overview" | "course";
@@ -811,7 +811,7 @@ export type RefundExposure = {
  * `instructor` (honoured for admins only) and `course` (honoured only when the
  * viewer owns it).
  */
-export function getInstructorAnalytics(
+export function readInstructorAnalytics(
   db: Db,
   viewer: AnalyticsViewer,
   params: URLSearchParams,
