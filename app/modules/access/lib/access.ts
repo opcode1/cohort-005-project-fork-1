@@ -96,8 +96,11 @@ export function getCourseAccess(
 
   const course = findCourse(db, courseId);
   const isPlatformAdmin = user.role === UserRole.Admin;
-  const isOwningInstructor = course?.instructorId === user.id;
-  const canManageCourse = isPlatformAdmin || isOwningInstructor;
+  // Owning a course takes the Instructor role too: an owner demoted to
+  // Student no longer speaks for it.
+  const isOwningInstructor =
+    user.role === UserRole.Instructor && course?.instructorId === user.id;
+  const canManageCourse = !!course && (isPlatformAdmin || isOwningInstructor);
   const enrolled = isEnrolled(db, user.id, courseId);
 
   // PPP only restricts Students who bought at a discount: Course Managers are
@@ -160,20 +163,55 @@ export function requireCourseManager(
   courseId: number
 ): SignedInAccess {
   const access = signedInAccess(db, viewer, courseId);
+  if (!findCourse(db, courseId)) {
+    throw data("Course not found.", { status: 404 });
+  }
   if (!access.canManageCourse) {
     throw data("Only this course's instructor can do that.", { status: 403 });
   }
   return access;
 }
 
-export function requireInstructorOrPlatformAdmin(db: Db, viewer: Viewer) {
+function requireRole(
+  db: Db,
+  viewer: Viewer,
+  roles: UserRole[],
+  refusal: string
+): { userId: number; role: UserRole } {
   const userId = requireUserId(viewer);
   const user = findUser(db, userId);
-  if (
-    !user ||
-    (user.role !== UserRole.Instructor && user.role !== UserRole.Admin)
-  ) {
-    throw data("Only instructors can access this page.", { status: 403 });
+  if (!user || !roles.includes(user.role)) {
+    throw data(refusal, { status: 403 });
   }
-  return { userId, isPlatformAdmin: user.role === UserRole.Admin };
+  return { userId, role: user.role };
+}
+
+export function requirePlatformAdmin(db: Db, viewer: Viewer) {
+  const { userId } = requireRole(
+    db,
+    viewer,
+    [UserRole.Admin],
+    "Only Platform Admins can access this page."
+  );
+  return { userId };
+}
+
+export function requireInstructor(db: Db, viewer: Viewer) {
+  const { userId } = requireRole(
+    db,
+    viewer,
+    [UserRole.Instructor],
+    "Only instructors can do that."
+  );
+  return { userId };
+}
+
+export function requireInstructorOrPlatformAdmin(db: Db, viewer: Viewer) {
+  const { userId, role } = requireRole(
+    db,
+    viewer,
+    [UserRole.Instructor, UserRole.Admin],
+    "Only instructors can access this page."
+  );
+  return { userId, isPlatformAdmin: role === UserRole.Admin };
 }

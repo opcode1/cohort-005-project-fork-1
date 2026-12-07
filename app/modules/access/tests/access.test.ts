@@ -10,7 +10,9 @@ import {
   readViewer,
   requireContentAccess,
   requireCourseManager,
+  requireInstructor,
   requireInstructorOrPlatformAdmin,
+  requirePlatformAdmin,
   requireUserId,
   type Viewer,
 } from "../index.server";
@@ -155,22 +157,24 @@ describe("getCourseAccess", () => {
     );
   });
 
-  // Today's behaviour, pinned until 01 decides otherwise.
-  it("still treats an owner demoted to Student as the course's manager", () => {
+  it("takes ownership away from an owner demoted to Student", () => {
     db.update(schema.users)
       .set({ role: UserRole.Student })
       .where(eq(schema.users.id, base.instructor.id))
       .run();
     expect(
       getCourseAccess(db, viewer(base.instructor.id), base.course.id)
-        .canManageCourse
-    ).toBe(true);
+    ).toMatchObject({
+      isOwningInstructor: false,
+      canManageCourse: false,
+      canViewContent: false,
+    });
   });
 
-  it("makes a Platform Admin a manager even of a course that doesn't exist", () => {
+  it("makes nobody a manager of a course that doesn't exist", () => {
     const admin = person("Admin", UserRole.Admin);
     expect(getCourseAccess(db, viewer(admin.id), 9999).canManageCourse).toBe(
-      true
+      false
     );
   });
 });
@@ -311,6 +315,67 @@ describe("requireCourseManager", () => {
         requireCourseManager(db, viewer(base.user.id), base.course.id)
       )
     ).toEqual(status(403));
+  });
+});
+
+describe("requireCourseManager on a missing course", () => {
+  it("throws 404, even for a Platform Admin", () => {
+    const admin = person("Admin", UserRole.Admin);
+    expect(
+      thrown(() => requireCourseManager(db, viewer(admin.id), 9999))
+    ).toEqual(status(404));
+  });
+
+  it("still throws 401 first when signed out", () => {
+    expect(thrown(() => requireCourseManager(db, viewer(null), 9999))).toEqual(
+      status(401)
+    );
+  });
+});
+
+describe("requirePlatformAdmin", () => {
+  it("lets a Platform Admin in", () => {
+    const admin = person("Admin", UserRole.Admin);
+    expect(requirePlatformAdmin(db, viewer(admin.id))).toEqual({
+      userId: admin.id,
+    });
+  });
+
+  it("throws 401 when signed out", () => {
+    expect(thrown(() => requirePlatformAdmin(db, viewer(null)))).toEqual(
+      status(401)
+    );
+  });
+
+  it("throws 403 for an Instructor, a Student, or a user who doesn't exist", () => {
+    for (const id of [base.instructor.id, base.user.id, 9999]) {
+      expect(thrown(() => requirePlatformAdmin(db, viewer(id)))).toEqual(
+        status(403)
+      );
+    }
+  });
+});
+
+describe("requireInstructor", () => {
+  it("lets an Instructor in", () => {
+    expect(requireInstructor(db, viewer(base.instructor.id))).toEqual({
+      userId: base.instructor.id,
+    });
+  });
+
+  it("throws 401 when signed out", () => {
+    expect(thrown(() => requireInstructor(db, viewer(null)))).toEqual(
+      status(401)
+    );
+  });
+
+  it("throws 403 for a Platform Admin or a Student: only Instructors create courses", () => {
+    const admin = person("Admin", UserRole.Admin);
+    for (const id of [admin.id, base.user.id]) {
+      expect(thrown(() => requireInstructor(db, viewer(id)))).toEqual(
+        status(403)
+      );
+    }
   });
 });
 

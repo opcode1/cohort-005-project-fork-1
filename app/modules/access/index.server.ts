@@ -2,7 +2,9 @@ import {
   getCourseAccess as decideCourseAccess,
   requireContentAccess as decideContentAccess,
   requireCourseManager as decideCourseManager,
+  requireInstructor as decideInstructor,
   requireInstructorOrPlatformAdmin as decideInstructorOrPlatformAdmin,
+  requirePlatformAdmin as decidePlatformAdmin,
   requireUserId as decideUserId,
   type CourseAccess,
   type Db,
@@ -52,7 +54,10 @@ export function requireContentAccess(
   return decideContentAccess(db, viewer, courseId);
 }
 
-/** Throws 401 when signed out, 403 unless the viewer is a Course Manager. */
+/**
+ * Throws 401 when signed out, 404 when the course doesn't exist, and 403
+ * unless the viewer is a Course Manager.
+ */
 export function requireCourseManager(
   db: Db,
   viewer: Viewer,
@@ -70,4 +75,21 @@ export function requireInstructorOrPlatformAdmin(
   viewer: Viewer
 ): { userId: number; isPlatformAdmin: boolean } {
   return decideInstructorOrPlatformAdmin(db, viewer);
+}
+
+/** Throws 401 when signed out, 403 unless the viewer is a Platform Admin. */
+export function requirePlatformAdmin(
+  db: Db,
+  viewer: Viewer
+): { userId: number } {
+  return decidePlatformAdmin(db, viewer);
+}
+
+/**
+ * Throws 401 when signed out, 403 unless the viewer is an Instructor. Only
+ * Instructors create courses: a Platform Admin manages courses but doesn't
+ * own them.
+ */
+export function requireInstructor(db: Db, viewer: Viewer): { userId: number } {
+  return decideInstructor(db, viewer);
 }
