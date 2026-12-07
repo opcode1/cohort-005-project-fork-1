@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Architecture review for cohort-005-project: access</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: "neutral",
+        securityLevel: "loose",
+      });
+    </script>
+    <style>
+      .deep {
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+      }
+      .mermaid {
+        display: flex;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <header class="space-y-6">
+        <div class="text-xs uppercase tracking-wider text-slate-500">
+          Architecture review &middot; generated 2026-12-04, regenerated
+          2026-12-06
+        </div>
+        <h1 class="font-serif text-4xl">Deepening the Access module</h1>
+        <div class="grid grid-cols-3 gap-4">
+          <div class="rounded-xl bg-white border p-4">
+            <div class="text-3xl font-serif">4 / 34</div>
+            <div class="text-xs uppercase tracking-wider text-slate-500">
+              routes use access.server
+            </div>
+          </div>
+          <div class="rounded-xl bg-white border p-4">
+            <div class="text-3xl font-serif">31</div>
+            <div class="text-xs uppercase tracking-wider text-slate-500">
+              access checks written inline
+            </div>
+          </div>
+          <div class="rounded-xl bg-white border p-4">
+            <div class="text-3xl font-serif text-red-600">0</div>
+            <div class="text-xs uppercase tracking-wider text-slate-500">
+              tests of access rules
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-6 text-xs text-slate-600">
+          <span class="flex items-center gap-2"
+            ><span
+              class="inline-block w-5 h-4 border border-slate-400 bg-white"
+            ></span
+            >module</span
+          >
+          <span class="flex items-center gap-2"
+            ><span
+              class="inline-block w-8 border-t-2 border-dashed border-slate-500"
+            ></span
+            >seam</span
+          >
+          <span class="flex items-center gap-2"
+            ><span class="inline-block w-8 border-t-2 border-red-600"></span
+            >leakage</span
+          >
+          <span class="flex items-center gap-2"
+            ><span
+              class="inline-block w-5 h-4 deep border-2 border-slate-900"
+            ></span
+            >deep module</span
+          >
+        </div>
+      </header>
+      <section id="candidates" class="space-y-10">
+        <article
+          id="c1"
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 space-y-6"
+        >
+          <div class="space-y-3">
+            <div class="text-xs uppercase tracking-wider text-slate-400">
+              Candidate 01
+            </div>
+            <h2 class="font-serif text-2xl">
+              Put every course permission behind the Access module
+            </h2>
+            <div class="flex gap-2 text-xs">
+              <span
+                class="rounded-full px-3 py-1 ring-1 bg-emerald-100 text-emerald-800 ring-emerald-300"
+                >Strong</span
+              >
+              <span
+                class="rounded-full px-3 py-1 ring-1 ring-indigo-200 bg-indigo-50 text-indigo-700"
+                >local-substitutable</span
+              >
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-600 space-y-0.5">
+            <li>app/lib/access.server.ts</li>
+            <li>app/routes/instructor.tsx</li>
+            <li>app/routes/instructor.new.tsx</li>
+            <li>app/routes/instructor.$courseId.students.tsx</li>
+            <li>app/routes/instructor.$courseId.modules.$moduleId.tsx</li>
+            <li>app/routes/instructor.$courseId.lessons.$lessonId.tsx</li>
+            <li>app/routes/instructor.$courseId.lessons.$lessonId.quiz.tsx</li>
+            <li>app/routes/admin.{users,courses,categories,refunds}.tsx</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-red-200 bg-red-50/40 p-4">
+              <div class="text-xs uppercase tracking-wider text-red-700 mb-2">
+                Before
+              </div>
+              <pre class="mermaid">flowchart TB
+  A[access.server]:::thin
+  R1[instructor.tsx<br/>Instructor only]:::leak
+  R2[instructor.new<br/>Instructor only]:::leak
+  R3[$courseId.students<br/>role + owner, 404]:::leak
+  R4[$courseId.modules<br/>role + owner, 404]:::leak
+  R5[$courseId...quiz<br/>role + owner, 403]:::leak
+  R6[admin.* x5<br/>Platform Admin]:::leak
+  DB[(db)]
+  R1 & R2 & R3 & R4 & R5 & R6 --> DB
+  A --> DB
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  classDef thin stroke-dasharray:4 4;</pre>
+            </div>
+            <div
+              class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4"
+            >
+              <div
+                class="text-xs uppercase tracking-wider text-emerald-700 mb-2"
+              >
+                After
+              </div>
+              <div class="space-y-3">
+                <div class="rounded border border-slate-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    instructor.*
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    asks one question
+                  </div>
+                </div>
+                <div class="rounded border border-slate-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">admin.*</div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    asks one question
+                  </div>
+                </div>
+                <div class="rounded border border-slate-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    lesson page
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    asks one question
+                  </div>
+                </div>
+                <div class="text-center text-slate-400">
+                  &darr; &darr; &darr;
+                </div>
+                <div
+                  class="deep rounded-lg border-4 border-slate-900 p-4 text-white space-y-2"
+                >
+                  <div class="text-xs uppercase tracking-wider">
+                    Access module
+                  </div>
+                  <div class="grid grid-cols-2 gap-1">
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Platform Admin?
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      owns this Course?
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Instructor?
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Course exists? (404)
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Enrolled?
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Purchasing-power country
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-[8rem_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt class="font-semibold">Problem</dt>
+            <dd>
+              Who speaks for a Course is decided six different ways: Platform
+              Admins get a 403 on instructor.tsx, a missing Course is 403 on
+              some routes and 404 on others, and about 15 copies of the user
+              lookup sit in routes.
+            </dd>
+            <dt class="font-semibold">Solution</dt>
+            <dd>
+              Every course-permission rule lives behind the Access module's
+              interface; routes ask it and stop reading roles themselves.
+            </dd>
+            <dt class="font-semibold">Wins</dt>
+            <dd>
+              <ul class="list-disc pl-5 space-y-0.5">
+                <li>One rule per permission</li>
+                <li>403 vs 404 decided once</li>
+                <li>Delete ~15 user lookups</li>
+                <li>Rules testable in one place</li>
+              </ul>
+            </dd>
+          </dl>
+          <div
+            class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+          >
+            Naming clash: the module says <code>isStaff</code> and
+            <code>isAdmin</code>, but GLOSSARY.md avoids &ldquo;Staff&rdquo; and
+            bare &ldquo;Admin&rdquo;. The deepened interface should speak
+            Platform Admin and Instructor.
+          </div>
+        </article>
+
+        <article
+          id="c2"
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 space-y-6"
+        >
+          <div class="space-y-3">
+            <div class="text-xs uppercase tracking-wider text-slate-400">
+              Candidate 02
+            </div>
+            <h2 class="font-serif text-2xl">
+              Separate who is asking from what they may do
+            </h2>
+            <div class="flex gap-2 text-xs">
+              <span
+                class="rounded-full px-3 py-1 ring-1 bg-emerald-100 text-emerald-800 ring-emerald-300"
+                >Strong</span
+              >
+              <span
+                class="rounded-full px-3 py-1 ring-1 ring-indigo-200 bg-indigo-50 text-indigo-700"
+                >local-substitutable</span
+              >
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-600 space-y-0.5">
+            <li>app/lib/access.server.ts</li>
+            <li>app/lib/session.ts</li>
+            <li>app/lib/country.server.ts</li>
+            <li>app/lib/ppp.ts</li>
+            <li>app/db/index.ts</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-red-200 bg-red-50/40 p-4">
+              <div class="text-xs uppercase tracking-wider text-red-700 mb-2">
+                Before
+              </div>
+              <div class="space-y-2">
+                <div
+                  class="deep rounded-lg border-4 border-slate-900 p-4 text-white space-y-2"
+                >
+                  <div class="text-xs uppercase tracking-wider">
+                    getAccess(request, courseId)
+                  </div>
+                  <div class="grid grid-cols-2 gap-1">
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      reads session cookie
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      reads country header
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      global db
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      decides
+                    </div>
+                  </div>
+                </div>
+                <div class="text-xs text-red-700">
+                  Three inputs reached from inside. 0 tests: nothing can hand it
+                  a fake request or an in-memory db.
+                </div>
+              </div>
+            </div>
+            <div
+              class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4"
+            >
+              <div
+                class="text-xs uppercase tracking-wider text-emerald-700 mb-2"
+              >
+                After
+              </div>
+              <div class="space-y-2">
+                <div class="rounded border border-slate-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    request adapter
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    session + country &rarr; Viewer
+                  </div>
+                </div>
+                <div
+                  class="border-t-2 border-dashed border-slate-400 my-2 relative"
+                >
+                  <span
+                    class="absolute -top-3 left-2 bg-emerald-50 px-1 text-[10px] uppercase tracking-wider text-slate-500"
+                    >seam</span
+                  >
+                </div>
+                <div
+                  class="deep rounded-lg border-4 border-slate-900 p-4 text-white space-y-2"
+                >
+                  <div class="text-xs uppercase tracking-wider">
+                    Access decision (db, viewer, course)
+                  </div>
+                  <div class="grid grid-cols-2 gap-1">
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      roles
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      ownership
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Enrollment
+                    </div>
+                    <div
+                      class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      PPP
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-2 text-[11px]">
+                  <span class="rounded bg-slate-200 px-2">adapter: app db</span
+                  ><span class="rounded bg-slate-200 px-2"
+                    >adapter: createTestDb()</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-[8rem_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt class="font-semibold">Problem</dt>
+            <dd>
+              getAccess reads the session, the country header and the app's
+              database all at once, so none of its rules can be tested.
+            </dd>
+            <dt class="font-semibold">Solution</dt>
+            <dd>
+              A thin request adapter at the edge turns the request into a
+              viewer; the decision takes db as a parameter, like the instructor
+              analytics module.
+            </dd>
+            <dt class="font-semibold">Wins</dt>
+            <dd>
+              <ul class="list-disc pl-5 space-y-0.5">
+                <li>Two adapters: a real seam</li>
+                <li>First tests for access rules</li>
+                <li>Same pattern as analytics</li>
+                <li>Foundation for 01 and 03</li>
+              </ul>
+            </dd>
+          </dl>
+        </article>
+
+        <article
+          id="c3"
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 space-y-6"
+        >
+          <div class="space-y-3">
+            <div class="text-xs uppercase tracking-wider text-slate-400">
+              Candidate 03
+            </div>
+            <h2 class="font-serif text-2xl">
+              Gate the Lesson, not just its comments
+            </h2>
+            <div class="flex gap-2 text-xs">
+              <span
+                class="rounded-full px-3 py-1 ring-1 bg-emerald-100 text-emerald-800 ring-emerald-300"
+                >Strong</span
+              >
+              <span
+                class="rounded-full px-3 py-1 ring-1 ring-indigo-200 bg-indigo-50 text-indigo-700"
+                >local-substitutable</span
+              >
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-600 space-y-0.5">
+            <li>
+              app/routes/courses.$slug.lessons.$lessonId.tsx (action, lines
+              836–960)
+            </li>
+            <li>app/routes/api.video-tracking.ts</li>
+            <li>app/routes/courses.$slug.$moduleId.tsx</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-red-200 bg-red-50/40 p-4">
+              <div class="text-xs uppercase tracking-wider text-red-700 mb-2">
+                Before
+              </div>
+              <pre class="mermaid">flowchart LR
+  U[Any signed-in user] --> MC[mark-complete]:::leak
+  U --> SQ[submit-quiz<br/>returns correctOptionId]:::leak
+  U --> VT[api.video-tracking<br/>any lessonId]:::leak
+  VT --> WL[Watch Limit]:::leak
+  U --> CM[comments / Bookmarks / Notes]
+  CM --> G{canViewContent}
+  classDef leak stroke:#dc2626,stroke-width:2px;</pre>
+            </div>
+            <div
+              class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4"
+            >
+              <div
+                class="text-xs uppercase tracking-wider text-emerald-700 mb-2"
+              >
+                After
+              </div>
+              <pre class="mermaid">flowchart LR
+  U[Any signed-in user] --> G{Access module<br/>may view this Lesson?}
+  G --> MC[mark-complete]
+  G --> SQ[submit-quiz]
+  G --> VT[video tracking]
+  G --> CM[comments / Bookmarks / Notes]</pre>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-[8rem_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt class="font-semibold">Problem</dt>
+            <dd>
+              canViewContent only gates comments, Bookmarks and Notes: anyone
+              signed in can mark any lesson complete, get any quiz's correct
+              answers, and add Watched time to any lesson, which counts toward
+              the Watch Limit and can block a Refund.
+            </dd>
+            <dt class="font-semibold">Solution</dt>
+            <dd>
+              Every lesson write asks the Access module the same question before
+              it runs.
+            </dd>
+            <dt class="font-semibold">Wins</dt>
+            <dd>
+              <ul class="list-disc pl-5 space-y-0.5">
+                <li>Closes three real holes</li>
+                <li>Watch Limit stays trustworthy</li>
+                <li>One gate, every intent</li>
+              </ul>
+            </dd>
+          </dl>
+          <div
+            class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+          >
+            Open question: are lesson bodies a free preview? The module page
+            shows lesson content to visitors who aren't enrolled; decide before
+            gating reads.
+          </div>
+        </article>
+
+        <article
+          id="c4"
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 space-y-6"
+        >
+          <div class="space-y-3">
+            <div class="text-xs uppercase tracking-wider text-slate-400">
+              Candidate 04
+            </div>
+            <h2 class="font-serif text-2xl">
+              One purchasing-power country rule
+            </h2>
+            <div class="flex gap-2 text-xs">
+              <span
+                class="rounded-full px-3 py-1 ring-1 bg-amber-100 text-amber-800 ring-amber-300"
+                >Worth exploring</span
+              >
+              <span
+                class="rounded-full px-3 py-1 ring-1 ring-indigo-200 bg-indigo-50 text-indigo-700"
+                >in-process</span
+              >
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-600 space-y-0.5">
+            <li>app/lib/ppp.ts (checkPppAccess)</li>
+            <li>app/routes/redeem.$code.tsx:79–91</li>
+            <li>app/lib/seat-claims.server.ts:91–102</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-red-200 bg-red-50/40 p-4">
+              <div class="text-xs uppercase tracking-wider text-red-700 mb-2">
+                Before
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    checkPppAccess
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">tiers</div>
+                </div>
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    redeem.$code
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">strict match</div>
+                </div>
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    seat-claims
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">strict match</div>
+                </div>
+              </div>
+              <div class="text-xs text-red-700 mt-2">
+                Same Course, different answer depending on how it was bought.
+              </div>
+            </div>
+            <div
+              class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4"
+            >
+              <div
+                class="text-xs uppercase tracking-wider text-emerald-700 mb-2"
+              >
+                After
+              </div>
+              <div
+                class="deep rounded-lg border-4 border-slate-900 p-4 text-white space-y-2"
+              >
+                <div class="text-xs uppercase tracking-wider">
+                  Purchasing-power country rule
+                </div>
+                <div class="grid grid-cols-2 gap-1">
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    Individual Purchase
+                  </div>
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    Seat claim
+                  </div>
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    Coupon redeem
+                  </div>
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    unknown country
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-[8rem_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt class="font-semibold">Problem</dt>
+            <dd>
+              Seats use a strict country match while Individual Purchases use
+              tiers, so the same Course plays abroad or not depending on how it
+              was bought.
+            </dd>
+            <dt class="font-semibold">Solution</dt>
+            <dd>
+              One in-process module owns the country rule; the three callers ask
+              it.
+            </dd>
+            <dt class="font-semibold">Wins</dt>
+            <dd>
+              <ul class="list-disc pl-5 space-y-0.5">
+                <li>One rule to read</li>
+                <li>Difference made explicit or removed</li>
+                <li>Pure, trivially testable</li>
+              </ul>
+            </dd>
+          </dl>
+          <div
+            class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+          >
+            ADR-0009 (record the buyer's country on the Purchase) is compatible;
+            this only questions whether the stricter Seat rule is deliberate.
+          </div>
+        </article>
+
+        <article
+          id="c5"
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 space-y-6"
+        >
+          <div class="space-y-3">
+            <div class="text-xs uppercase tracking-wider text-slate-400">
+              Candidate 05
+            </div>
+            <h2 class="font-serif text-2xl">Define Team Admin once</h2>
+            <div class="flex gap-2 text-xs">
+              <span
+                class="rounded-full px-3 py-1 ring-1 bg-slate-100 text-slate-700 ring-slate-300"
+                >Speculative</span
+              >
+              <span
+                class="rounded-full px-3 py-1 ring-1 ring-indigo-200 bg-indigo-50 text-indigo-700"
+                >in-process</span
+              >
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-600 space-y-0.5">
+            <li>app/routes/team.tsx</li>
+            <li>app/routes/layout.app.tsx</li>
+            <li>app/routes/courses.$slug.purchase.tsx</li>
+            <li>app/lib/notification-preferences.server.ts:131</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-red-200 bg-red-50/40 p-4">
+              <div class="text-xs uppercase tracking-wider text-red-700 mb-2">
+                Before
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    team.tsx / layout.app / purchase
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    team membership role = Admin
+                  </div>
+                </div>
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    notification-preferences
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    owns Seats (coupon on own Purchase)
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4"
+            >
+              <div
+                class="text-xs uppercase tracking-wider text-emerald-700 mb-2"
+              >
+                After
+              </div>
+              <div
+                class="deep rounded-lg border-4 border-slate-900 p-4 text-white space-y-2"
+              >
+                <div class="text-xs uppercase tracking-wider">Team Admin</div>
+                <div class="grid grid-cols-2 gap-1">
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    membership role
+                  </div>
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    or owns Seats?
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-[8rem_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt class="font-semibold">Problem</dt>
+            <dd>
+              Team Admin means a membership role in three places and owning
+              Seats in a fourth.
+            </dd>
+            <dt class="font-semibold">Solution</dt>
+            <dd>Pick one definition and put it behind one function.</dd>
+            <dt class="font-semibold">Wins</dt>
+            <dd>
+              <ul class="list-disc pl-5 space-y-0.5">
+                <li>One meaning of Team Admin</li>
+                <li>Delete three copied queries</li>
+              </ul>
+            </dd>
+          </dl>
+        </article>
+
+        <article
+          id="c6"
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm p-8 space-y-6"
+        >
+          <div class="space-y-3">
+            <div class="text-xs uppercase tracking-wider text-slate-400">
+              Candidate 06
+            </div>
+            <h2 class="font-serif text-2xl">
+              Share the “answered” rule for Discussion Questions
+            </h2>
+            <div class="flex gap-2 text-xs">
+              <span
+                class="rounded-full px-3 py-1 ring-1 bg-slate-100 text-slate-700 ring-slate-300"
+                >Speculative</span
+              >
+              <span
+                class="rounded-full px-3 py-1 ring-1 ring-indigo-200 bg-indigo-50 text-indigo-700"
+                >in-process</span
+              >
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-600 space-y-0.5">
+            <li>app/routes/instructor.questions.tsx:45–80</li>
+            <li>app/modules/instructor-analytics/lib/analytics.ts:849–880</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-red-200 bg-red-50/40 p-4">
+              <div class="text-xs uppercase tracking-wider text-red-700 mb-2">
+                Before
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    Questions page
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    reply by Instructor or Platform Admin
+                  </div>
+                </div>
+                <div class="rounded border border-red-300 bg-white px-3 py-2">
+                  <div class="text-xs uppercase tracking-wider">
+                    instructor analytics
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    same SQL, copied
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4"
+            >
+              <div
+                class="text-xs uppercase tracking-wider text-emerald-700 mb-2"
+              >
+                After
+              </div>
+              <div
+                class="deep rounded-lg border-4 border-slate-900 p-4 text-white space-y-2"
+              >
+                <div class="text-xs uppercase tracking-wider">
+                  Answered Question rule
+                </div>
+                <div class="grid grid-cols-2 gap-1">
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    reply by owning Instructor
+                  </div>
+                  <div
+                    class="rounded bg-white/10 px-2 py-1 text-[11px] text-slate-300"
+                  >
+                    or Platform Admin
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-[8rem_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt class="font-semibold">Problem</dt>
+            <dd>
+              The rule for when a Discussion Question counts as answered is
+              copied SQL in two places.
+            </dd>
+            <dt class="font-semibold">Solution</dt>
+            <dd>One query fragment, used by both.</dd>
+            <dt class="font-semibold">Wins</dt>
+            <dd>
+              <ul class="list-disc pl-5 space-y-0.5">
+                <li>Queue and analytics agree</li>
+                <li>One place to change the rule</li>
+              </ul>
+            </dd>
+          </dl>
+        </article>
+      </section>
+      <section
+        id="top-recommendation"
+        class="rounded-2xl deep text-white p-8 space-y-3"
+      >
+        <div class="text-xs uppercase tracking-wider text-slate-400">
+          Top recommendation
+        </div>
+        <h2 class="font-serif text-3xl">
+          <a href="#c2" class="underline decoration-emerald-400"
+            >02 &middot; Separate who is asking from what they may do</a
+          >
+        </h2>
+        <p class="text-slate-300">
+          It gives the Access module its first tests, so moves 01 and 03 land on
+          rules that are already tested. Fix the holes in
+          <a href="#c3" class="underline">03</a> soon, whichever you pick.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
