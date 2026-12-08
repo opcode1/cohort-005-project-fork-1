@@ -31,8 +31,7 @@ export async function action({ request }: Route.ActionArgs) {
   // the lesson can add to it.
   await requireLessonAccess(db, request, lessonId);
 
-  db
-    .insert(videoWatchEvents)
+  db.insert(videoWatchEvents)
     .values({
       userId: currentUserId,
       lessonId,

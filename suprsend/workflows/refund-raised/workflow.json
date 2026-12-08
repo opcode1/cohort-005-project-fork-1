@@ -13,10 +13,7 @@
         "node_type": "send_multi_channel",
         "properties": {
           "template": "refund-raised",
-          "channels": [
-            "inbox",
-            "webpush"
-          ]
+          "channels": ["inbox", "webpush"]
         }
       }
     ]

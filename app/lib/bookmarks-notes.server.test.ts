@@ -88,9 +88,9 @@ describe("Notes", () => {
   it("saves a Note, and saving again replaces it and moves 'last edited' on", () => {
     const [lessonId] = lessonIds;
 
-    expect(saveNote(db, base.user.id, lessonId, "  First thought ", NOW)).toEqual(
-      { ok: true }
-    );
+    expect(
+      saveNote(db, base.user.id, lessonId, "  First thought ", NOW)
+    ).toEqual({ ok: true });
     expect(getNote(db, base.user.id, lessonId)).toEqual({
       body: "First thought",
       updatedAt: NOW.toISOString(),
@@ -109,15 +109,19 @@ describe("Notes", () => {
     const [lessonId] = lessonIds;
     expect(MAX_NOTE_LENGTH).toBe(2000);
 
-    expect(saveNote(db, base.user.id, lessonId, "x".repeat(2001), NOW)).toEqual({
-      ok: false,
-      error: "A note can be at most 2,000 characters.",
-    });
+    expect(saveNote(db, base.user.id, lessonId, "x".repeat(2001), NOW)).toEqual(
+      {
+        ok: false,
+        error: "A note can be at most 2,000 characters.",
+      }
+    );
     expect(getNote(db, base.user.id, lessonId)).toBeUndefined();
 
-    expect(saveNote(db, base.user.id, lessonId, "x".repeat(2000), NOW)).toEqual({
-      ok: true,
-    });
+    expect(saveNote(db, base.user.id, lessonId, "x".repeat(2000), NOW)).toEqual(
+      {
+        ok: true,
+      }
+    );
   });
 
   it("deletes the Note when it is saved empty", () => {
@@ -131,12 +135,20 @@ describe("Notes", () => {
   });
 
   it("saving an empty box with no Note changes nothing", () => {
-    expect(saveNote(db, base.user.id, lessonIds[0], "", NOW)).toEqual({ ok: true });
+    expect(saveNote(db, base.user.id, lessonIds[0], "", NOW)).toEqual({
+      ok: true,
+    });
     expect(getNote(db, base.user.id, lessonIds[0])).toBeUndefined();
   });
 
   it("keeps a Note as plain text, exactly as typed", () => {
-    saveNote(db, base.user.id, lessonIds[0], "# Not a heading\n*not bold*", NOW);
+    saveNote(
+      db,
+      base.user.id,
+      lessonIds[0],
+      "# Not a heading\n*not bold*",
+      NOW
+    );
 
     expect(getNote(db, base.user.id, lessonIds[0])?.body).toBe(
       "# Not a heading\n*not bold*"
@@ -179,7 +191,11 @@ describe("an approved Refund", () => {
   it("keeps the Student's Bookmarks and Notes", () => {
     const admin = db
       .insert(schema.users)
-      .values({ name: "Pat Admin", email: "pat@example.com", role: UserRole.Admin })
+      .values({
+        name: "Pat Admin",
+        email: "pat@example.com",
+        role: UserRole.Admin,
+      })
       .returning()
       .get();
     const purchase = db
@@ -198,7 +214,13 @@ describe("an approved Refund", () => {
     toggleBookmark(db, base.user.id, lessonIds[0], NOW);
     saveNote(db, base.user.id, lessonIds[0], "Keep me", NOW);
 
-    const raised = raiseRefundRequest(db, purchase.id, base.user.id, "Not for me.", NOW);
+    const raised = raiseRefundRequest(
+      db,
+      purchase.id,
+      base.user.id,
+      "Not for me.",
+      NOW
+    );
     if (!raised.ok) throw new Error(raised.error);
     expect(
       approveRefundRequest(db, raised.refundRequestId, admin.id, null, NOW)
@@ -213,11 +235,17 @@ describe("an approved Refund", () => {
 // the person's own Enrollment, not through being its Instructor or an admin.
 describe("who can bookmark and write Notes", () => {
   it("is a Student whose Enrollment gives them the Course's content", () => {
-    expect(canBookmarkAndNote({ enrolled: true, pppBlocked: false })).toBe(true);
+    expect(canBookmarkAndNote({ enrolled: true, pppBlocked: false })).toBe(
+      true
+    );
   });
 
   it("is not staff without an Enrollment, nor a Student blocked by regional pricing", () => {
-    expect(canBookmarkAndNote({ enrolled: false, pppBlocked: false })).toBe(false);
-    expect(canBookmarkAndNote({ enrolled: true, pppBlocked: true })).toBe(false);
+    expect(canBookmarkAndNote({ enrolled: false, pppBlocked: false })).toBe(
+      false
+    );
+    expect(canBookmarkAndNote({ enrolled: true, pppBlocked: true })).toBe(
+      false
+    );
   });
 });

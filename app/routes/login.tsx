@@ -1,4 +1,10 @@
-import { Form, Link, useActionData, useNavigation, useSearchParams } from "react-router";
+import {
+  Form,
+  Link,
+  useActionData,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 import { redirect, data } from "react-router";
 import { z } from "zod";
 import type { Route } from "./+types/login";
@@ -30,7 +36,10 @@ export function meta() {
 export async function loader({ request, url }: Route.LoaderArgs) {
   const currentUserId = await identity.currentUserId(request);
   if (currentUserId) {
-    const destination = safeRedirect(url.searchParams.get("redirectTo"), "/courses");
+    const destination = safeRedirect(
+      url.searchParams.get("redirectTo"),
+      "/courses"
+    );
     throw redirect(destination);
   }
   return {};
@@ -42,7 +51,10 @@ export async function action({ request, url }: Route.ActionArgs) {
 
   if (!parsed.success) {
     return data(
-      { errors: parsed.errors, values: { email: String(formData.get("email") ?? "") } },
+      {
+        errors: parsed.errors,
+        values: { email: String(formData.get("email") ?? "") },
+      },
       { status: 400 }
     );
   }
@@ -60,7 +72,10 @@ export async function action({ request, url }: Route.ActionArgs) {
     );
   }
 
-  const destination = safeRedirect(url.searchParams.get("redirectTo"), "/courses");
+  const destination = safeRedirect(
+    url.searchParams.get("redirectTo"),
+    "/courses"
+  );
 
   const cookie = await identity.signIn(request, user.id);
   throw redirect(destination, {
@@ -111,7 +126,11 @@ export default function Login() {
                     {actionData.errors.email}{" "}
                     {actionData.errors.email.includes("No account") && (
                       <Link
-                        to={redirectTo ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}` : "/signup"}
+                        to={
+                          redirectTo
+                            ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}`
+                            : "/signup"
+                        }
                         className="font-medium text-primary hover:underline"
                       >
                         Sign up instead
@@ -121,11 +140,7 @@ export default function Login() {
                 )}
               </div>
 
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={isSubmitting}
-              >
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting ? "Logging in..." : "Log In"}
               </Button>
             </Form>
@@ -135,7 +150,11 @@ export default function Login() {
         <p className="mt-4 text-center text-sm text-muted-foreground">
           Don't have an account?{" "}
           <Link
-            to={redirectTo ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}` : "/signup"}
+            to={
+              redirectTo
+                ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}`
+                : "/signup"
+            }
             className="font-medium text-primary hover:underline"
           >
             Sign up

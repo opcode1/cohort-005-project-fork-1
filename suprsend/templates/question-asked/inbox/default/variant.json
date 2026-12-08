@@ -12,8 +12,6 @@
     "header": "New question in {{course_title}}",
     "body": "{{asker_name}} asked a question on “{{lesson_title}}”.",
     "action_url": "{{url}}",
-    "tags": [
-      "question-asked"
-    ]
+    "tags": ["question-asked"]
   }
 }

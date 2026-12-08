@@ -13,9 +13,7 @@
         "node_type": "send_multi_channel",
         "properties": {
           "template": "seat-claimed",
-          "channels": [
-            "inbox"
-          ]
+          "channels": ["inbox"]
         }
       }
     ]

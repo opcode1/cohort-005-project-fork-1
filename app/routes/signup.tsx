@@ -1,4 +1,10 @@
-import { Form, Link, useActionData, useNavigation, useSearchParams } from "react-router";
+import {
+  Form,
+  Link,
+  useActionData,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 import { redirect, data } from "react-router";
 import { z } from "zod";
 import type { Route } from "./+types/signup";
@@ -31,7 +37,10 @@ export function meta() {
 export async function loader({ request, url }: Route.LoaderArgs) {
   const currentUserId = await identity.currentUserId(request);
   if (currentUserId) {
-    const destination = safeRedirect(url.searchParams.get("redirectTo"), "/courses");
+    const destination = safeRedirect(
+      url.searchParams.get("redirectTo"),
+      "/courses"
+    );
     throw redirect(destination);
   }
   return {};
@@ -56,7 +65,10 @@ export async function action({ request, url }: Route.ActionArgs) {
 
   const { name, email } = parsed.data;
 
-  const destination = safeRedirect(url.searchParams.get("redirectTo"), "/courses");
+  const destination = safeRedirect(
+    url.searchParams.get("redirectTo"),
+    "/courses"
+  );
 
   // If email already exists, silently log them in
   const existingUser = db
@@ -150,11 +162,7 @@ export default function SignUp() {
                 )}
               </div>
 
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={isSubmitting}
-              >
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting ? "Creating account..." : "Sign Up"}
               </Button>
             </Form>
@@ -163,7 +171,14 @@ export default function SignUp() {
 
         <p className="mt-4 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link to={redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : "/login"} className="font-medium text-primary hover:underline">
+          <Link
+            to={
+              redirectTo
+                ? `/login?redirectTo=${encodeURIComponent(redirectTo)}`
+                : "/login"
+            }
+            className="font-medium text-primary hover:underline"
+          >
             Log in
           </Link>
         </p>

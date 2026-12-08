@@ -13,9 +13,7 @@
         "node_type": "send_multi_channel",
         "properties": {
           "template": "refund-approved-instructor",
-          "channels": [
-            "inbox"
-          ]
+          "channels": ["inbox"]
         }
       }
     ]

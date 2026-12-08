@@ -32,9 +32,16 @@ function addUser(name: string, role: UserRole) {
 }
 
 /** A request from a browser signed in as `userId`, or signed out. */
-async function requestAs(userId: number | null, headers: Record<string, string> = {}) {
-  if (userId === null) return new Request("http://localhost:5173/", { headers });
-  const setCookie = await identity.signIn(new Request("http://localhost:5173/"), userId);
+async function requestAs(
+  userId: number | null,
+  headers: Record<string, string> = {}
+) {
+  if (userId === null)
+    return new Request("http://localhost:5173/", { headers });
+  const setCookie = await identity.signIn(
+    new Request("http://localhost:5173/"),
+    userId
+  );
   return new Request("http://localhost:5173/", {
     headers: { Cookie: setCookie.split(";")[0], ...headers },
   });
@@ -44,7 +51,11 @@ const refusedWith = (status: number) => ({ init: { status } });
 
 describe("requireStaff", () => {
   it("lets the course's own Instructor in", async () => {
-    const access = await requireStaff(db, await requestAs(base.instructor.id), base.course.id);
+    const access = await requireStaff(
+      db,
+      await requestAs(base.instructor.id),
+      base.course.id
+    );
 
     expect(access.userId).toBe(base.instructor.id);
   });
@@ -52,7 +63,11 @@ describe("requireStaff", () => {
   it("lets a Platform Admin in", async () => {
     const admin = addUser("Ada", UserRole.Admin);
 
-    const access = await requireStaff(db, await requestAs(admin.id), base.course.id);
+    const access = await requireStaff(
+      db,
+      await requestAs(admin.id),
+      base.course.id
+    );
 
     expect(access.isAdmin).toBe(true);
   });
@@ -113,7 +128,10 @@ describe("requireAdmin", () => {
 
 describe("requireInstructor", () => {
   it("lets an Instructor in", async () => {
-    const user = await requireInstructor(db, await requestAs(base.instructor.id));
+    const user = await requireInstructor(
+      db,
+      await requestAs(base.instructor.id)
+    );
 
     expect(user.id).toBe(base.instructor.id);
   });
@@ -143,8 +161,13 @@ describe("requireInstructorOrAdmin", () => {
   it("lets an Instructor and a Platform Admin in", async () => {
     const admin = addUser("Ada", UserRole.Admin);
 
-    expect((await requireInstructorOrAdmin(db, await requestAs(base.instructor.id))).isAdmin).toBe(false);
-    expect((await requireInstructorOrAdmin(db, await requestAs(admin.id))).isAdmin).toBe(true);
+    expect(
+      (await requireInstructorOrAdmin(db, await requestAs(base.instructor.id)))
+        .isAdmin
+    ).toBe(false);
+    expect(
+      (await requireInstructorOrAdmin(db, await requestAs(admin.id))).isAdmin
+    ).toBe(true);
   });
 
   it("refuses a Student", async () => {
@@ -156,10 +179,17 @@ describe("requireInstructorOrAdmin", () => {
 
 describe("requireContentAccess", () => {
   function enroll(userId: number, purchaseCountry?: string) {
-    db.insert(schema.enrollments).values({ userId, courseId: base.course.id }).run();
+    db.insert(schema.enrollments)
+      .values({ userId, courseId: base.course.id })
+      .run();
     if (purchaseCountry) {
       db.insert(schema.purchases)
-        .values({ userId, courseId: base.course.id, amountPaid: 1000, country: purchaseCountry })
+        .values({
+          userId,
+          courseId: base.course.id,
+          amountPaid: 1000,
+          country: purchaseCountry,
+        })
         .run();
     }
   }
@@ -174,7 +204,11 @@ describe("requireContentAccess", () => {
   it("lets an enrolled Student read the course", async () => {
     enroll(base.user.id);
 
-    const access = await requireContentAccess(db, await requestAs(base.user.id), base.course.id);
+    const access = await requireContentAccess(
+      db,
+      await requestAs(base.user.id),
+      base.course.id
+    );
 
     expect(access.canViewContent).toBe(true);
   });
@@ -215,7 +249,11 @@ describe("requireContentAccess", () => {
     const admin = addUser("Ada", UserRole.Admin);
 
     for (const userId of [base.instructor.id, admin.id]) {
-      const access = await requireContentAccess(db, await requestAs(userId), base.course.id);
+      const access = await requireContentAccess(
+        db,
+        await requestAs(userId),
+        base.course.id
+      );
       expect(access.canViewContent).toBe(true);
     }
   });

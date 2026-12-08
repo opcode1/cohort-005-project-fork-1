@@ -12,8 +12,6 @@
     "header": "New purchase",
     "body": "{{buyer_name}} bought {{course_title}} for {{amount}}.",
     "action_url": "{{url}}",
-    "tags": [
-      "purchase-made"
-    ]
+    "tags": ["purchase-made"]
   }
 }

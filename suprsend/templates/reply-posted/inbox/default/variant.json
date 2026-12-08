@@ -12,8 +12,6 @@
     "header": "Reply to your question",
     "body": "{{replier_name}} replied to your question on “{{lesson_title}}” in {{course_title}}.",
     "action_url": "{{url}}",
-    "tags": [
-      "reply-posted"
-    ]
+    "tags": ["reply-posted"]
   }
 }

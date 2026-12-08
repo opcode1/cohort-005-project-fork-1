@@ -1,13 +1,7 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/instructor.$courseId.modules.$moduleId";
 import { requireStaff } from "~/lib/access.server";
-import {
-  users,
-  courses,
-  categories,
-  modules,
-  lessons,
-} from "~/db/schema";
+import { users, courses, categories, modules, lessons } from "~/db/schema";
 import { db } from "~/db";
 import { eq, or } from "drizzle-orm";
 import { Card, CardContent } from "~/components/ui/card";

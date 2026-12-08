@@ -30,9 +30,7 @@ describe("the .outbox/notifications/ transport, used without SuprSend keys", () 
     expect(result).toEqual({ ok: true });
     expect(readOnlyFile(directory)).toEqual({
       workflow: "question-asked",
-      recipients: [
-        { distinct_id: "2", name: "Ina" },
-      ],
+      recipients: [{ distinct_id: "2", name: "Ina" }],
       data: {
         course_title: "Test Course",
         asker_name: "Sam",
