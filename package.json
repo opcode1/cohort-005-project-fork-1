@@ -8,6 +8,7 @@
     "reset": "ai-hero-cli reset --branch=live-run-through --upstream=https://github.com/ai-hero-dev/cohort-005-project.git",
     "create-pr": "ai-hero-cli create-pr --branch=live-run-through --upstream=https://github.com/ai-hero-dev/cohort-005-project.git",
     "pull": "ai-hero-cli pull --upstream=https://github.com/ai-hero-dev/cohort-005-project.git",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "build": "react-router build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
