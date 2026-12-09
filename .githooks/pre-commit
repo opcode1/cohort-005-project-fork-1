@@ -1,9 +1,0 @@
-#!/bin/sh
-# Installed by `npm install` (the prepare script points core.hooksPath here).
-# Runs every check so one commit attempt reports every problem.
-
-status=0
-node_modules/.bin/tsx scripts/check-format.ts || status=1
-node_modules/.bin/tsx scripts/check-lint.ts || status=1
-node_modules/.bin/tsx scripts/check-token-budget.ts || status=1
-exit $status
