@@ -12,8 +12,6 @@
     "header": "Refund approved",
     "body": "{{buyer_name}}'s refund of {{amount}} for {{course_title}} was approved.",
     "action_url": "{{url}}",
-    "tags": [
-      "refund-approved-instructor"
-    ]
+    "tags": ["refund-approved-instructor"]
   }
 }

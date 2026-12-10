@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { createIdentity, safeRedirect } from "./identity.server";
 
 const DEV = { NODE_ENV: "development" };
-const PRODUCTION = { NODE_ENV: "production", SESSION_SECRET: "the-real-secret" };
+const PRODUCTION = {
+  NODE_ENV: "production",
+  SESSION_SECRET: "the-real-secret",
+};
 
 /** A request that carries the cookie a Set-Cookie header gave the browser. */
 function requestWith(setCookie: string, headers: Record<string, string> = {}) {
@@ -23,10 +26,16 @@ describe("signing in and out", () => {
   });
 
   it("treats a cookie signed with another secret as signed out", async () => {
-    const forger = createIdentity({ ...DEV, SESSION_SECRET: "cadence-dev-secret" });
+    const forger = createIdentity({
+      ...DEV,
+      SESSION_SECRET: "cadence-dev-secret",
+    });
     const forged = await forger.signIn(anonymous(), 1);
 
-    const identity = createIdentity({ ...DEV, SESSION_SECRET: "the-real-secret" });
+    const identity = createIdentity({
+      ...DEV,
+      SESSION_SECRET: "the-real-secret",
+    });
 
     expect(await identity.currentUserId(requestWith(forged))).toBeNull();
   });
@@ -55,13 +64,17 @@ describe("country", () => {
   it("uses Cloudflare's country, upper-cased, when there is no DevUI country", async () => {
     const identity = createIdentity(PRODUCTION);
 
-    expect(await identity.country(withHeaders({ "CF-IPCountry": "de" }))).toBe("DE");
+    expect(await identity.country(withHeaders({ "CF-IPCountry": "de" }))).toBe(
+      "DE"
+    );
   });
 
   it("prices at full price for Cloudflare's unknown country XX", async () => {
     const identity = createIdentity(PRODUCTION);
 
-    expect(await identity.country(withHeaders({ "CF-IPCountry": "XX" }))).toBeNull();
+    expect(
+      await identity.country(withHeaders({ "CF-IPCountry": "XX" }))
+    ).toBeNull();
   });
 
   it("prices at full price with no country, never asking the network", async () => {
@@ -127,8 +140,15 @@ describe("DevUI shortcuts", () => {
       NODE_ENV: "development",
     }).setDevCountry(anonymous(), "IN");
 
-    expect(await createIdentity({ ...PRODUCTION, NODE_ENV: "development" }).devCountry(requestWith(planted))).toBe("IN");
-    expect(await createIdentity(PRODUCTION).devCountry(requestWith(planted))).toBeNull();
+    expect(
+      await createIdentity({
+        ...PRODUCTION,
+        NODE_ENV: "development",
+      }).devCountry(requestWith(planted))
+    ).toBe("IN");
+    expect(
+      await createIdentity(PRODUCTION).devCountry(requestWith(planted))
+    ).toBeNull();
   });
 
   it("refuses to switch user in production", async () => {
@@ -142,7 +162,9 @@ describe("DevUI shortcuts", () => {
   it("refuses to set a DevUI country in production", async () => {
     const identity = createIdentity(PRODUCTION);
 
-    await expect(identity.setDevCountry(anonymous(), "IN")).rejects.toMatchObject({
+    await expect(
+      identity.setDevCountry(anonymous(), "IN")
+    ).rejects.toMatchObject({
       init: { status: 404 },
     });
   });

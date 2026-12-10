@@ -21,10 +21,7 @@ import {
   PushOnThisBrowser,
   type PushStatus,
 } from "~/components/push-on-this-browser";
-import {
-  hasCatalogueTag,
-  isPushEligible,
-} from "~/lib/notification-catalogue";
+import { hasCatalogueTag, isPushEligible } from "~/lib/notification-catalogue";
 import { FEED_TOKEN_PATH, FEED_USER_HEADER } from "~/lib/notification-feed";
 import { pushPreferences, shouldAskForPush } from "~/lib/push-prompt";
 

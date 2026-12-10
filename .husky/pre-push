@@ -1,0 +1,2 @@
+# Typecheck and tests take too long for every commit, so they run on push.
+npm run typecheck --silent && npm run test --silent

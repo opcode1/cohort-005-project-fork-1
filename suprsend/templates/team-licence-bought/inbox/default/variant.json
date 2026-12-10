@@ -12,8 +12,6 @@
     "header": "Team Licence bought",
     "body": "{{buyer_name}} bought a Team Licence with {{seat_count}} seats for {{course_title}} ({{amount}}).",
     "action_url": "{{url}}",
-    "tags": [
-      "team-licence-bought"
-    ]
+    "tags": ["team-licence-bought"]
   }
 }

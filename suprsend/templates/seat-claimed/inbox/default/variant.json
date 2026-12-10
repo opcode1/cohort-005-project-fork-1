@@ -12,8 +12,6 @@
     "header": "Seat claimed",
     "body": "{{claimant_name}} claimed a seat on your Team Licence for {{course_title}}.",
     "action_url": "{{url}}",
-    "tags": [
-      "seat-claimed"
-    ]
+    "tags": ["seat-claimed"]
   }
 }

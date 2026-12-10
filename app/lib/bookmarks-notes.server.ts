@@ -39,7 +39,9 @@ export function isBookmarked(db: Db, studentId: number, lessonId: number) {
   return !!db
     .select({ id: bookmarks.id })
     .from(bookmarks)
-    .where(and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId)))
+    .where(
+      and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId))
+    )
     .get();
 }
 
@@ -52,7 +54,9 @@ export function toggleBookmark(
 ): boolean {
   const removed = db
     .delete(bookmarks)
-    .where(and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId)))
+    .where(
+      and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId))
+    )
     .returning({ id: bookmarks.id })
     .all();
   if (removed.length > 0) return false;
@@ -126,7 +130,11 @@ const lessonPlace = {
 /** The Student's Bookmarks, newest first, for the Saved page. */
 export function listBookmarks(db: Db, studentId: number) {
   return db
-    .select({ ...lessonPlace, id: bookmarks.id, createdAt: bookmarks.createdAt })
+    .select({
+      ...lessonPlace,
+      id: bookmarks.id,
+      createdAt: bookmarks.createdAt,
+    })
     .from(bookmarks)
     .innerJoin(lessons, eq(bookmarks.lessonId, lessons.id))
     .innerJoin(modules, eq(lessons.moduleId, modules.id))

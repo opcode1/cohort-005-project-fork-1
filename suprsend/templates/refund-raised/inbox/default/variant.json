@@ -12,8 +12,6 @@
     "header": "Refund request to review",
     "body": "{{buyer_name}} asked for a refund of {{amount}} for {{course_title}}.",
     "action_url": "{{url}}",
-    "tags": [
-      "refund-raised"
-    ]
+    "tags": ["refund-raised"]
   }
 }

@@ -12,8 +12,6 @@
     "header": "Refund approved",
     "body": "Your refund of {{amount}} for {{course_title}} was approved.{{#if note}} {{note}}{{/if}}",
     "action_url": "{{url}}",
-    "tags": [
-      "refund-approved"
-    ]
+    "tags": ["refund-approved"]
   }
 }

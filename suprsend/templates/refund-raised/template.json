@@ -1,16 +1,9 @@
 {
   "slug": "refund-raised",
   "name": "refund-raised",
-  "enabled_channels": [
-    "inbox",
-    "webpush"
-  ],
+  "enabled_channels": ["inbox", "webpush"],
   "variant_order": {
-    "inbox": [
-      "default"
-    ],
-    "webpush": [
-      "default"
-    ]
+    "inbox": ["default"],
+    "webpush": ["default"]
   }
 }

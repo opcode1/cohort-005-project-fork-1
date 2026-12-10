@@ -3,12 +3,7 @@ import { Link, useFetcher, useBlocker } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/instructor.$courseId.lessons.$lessonId";
 import { requireStaff } from "~/lib/access.server";
-import {
-  courses,
-  modules,
-  lessons,
-  quizzes,
-} from "~/db/schema";
+import { courses, modules, lessons, quizzes } from "~/db/schema";
 import { db } from "~/db";
 import { eq } from "drizzle-orm";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";

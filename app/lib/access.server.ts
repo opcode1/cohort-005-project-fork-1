@@ -229,7 +229,10 @@ export async function requireStaff(
  * Throws unless the user is an instructor or an admin, without tying them to a
  * particular course — for pages that span all of someone's courses.
  */
-export async function requireInstructorOrAdmin(db: Queryable, request: Request) {
+export async function requireInstructorOrAdmin(
+  db: Queryable,
+  request: Request
+) {
   const userId = await requireUserId(request);
   const user = getUserById(db, userId);
 

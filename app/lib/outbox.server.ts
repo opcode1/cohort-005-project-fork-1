@@ -165,12 +165,12 @@ async function sendWithTimeout(
     }, SEND_TIMEOUT_MS);
   });
 
-  const sent = sender
-    .send(message, controller.signal)
-    .catch((error: unknown): SendResult => ({
+  const sent = sender.send(message, controller.signal).catch(
+    (error: unknown): SendResult => ({
       ok: false,
       error: errorMessage(error),
-    }));
+    })
+  );
 
   try {
     return await Promise.race([sent, timedOut]);

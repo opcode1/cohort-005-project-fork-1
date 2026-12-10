@@ -12,15 +12,20 @@
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
     "request-logger": "tsx request-logger/proxy.ts",
-    "typecheck": "react-router typegen && tsc",
+    "typecheck": "react-router typegen && node node_modules/typescript-7/bin/tsc --incremental --tsBuildInfoFile node_modules/.cache/tsbuildinfo",
+    "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint:boundaries": "depcruise app",
+    "lint:boundaries": "depcruise app --cache node_modules/.cache/dependency-cruiser",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx scripts/seed.ts",
     "seed-wayfinder-issues": "bash scripts/seed-wayfinder-issues.sh",
     "db:migrate": "drizzle-kit migrate",
-    "loc": "git ls-files | grep -vE '(lock|.db|_snapshot.json)' | xargs wc -l"
+    "loc": "git ls-files | grep -vE '(lock|.db|_snapshot.json)' | xargs wc -l",
+    "format": "biome format --write . && prettier --write \"**/*.md\"",
+    "format:check": "biome format . && prettier --check \"**/*.md\"",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run lint:boundaries && npm run test",
+    "prepare": "husky"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
@@ -51,7 +56,9 @@
   },
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.14.0",
+    "@biomejs/biome": "^2.5.15",
     "@clack/prompts": "^1.7.0",
+    "@eslint/compat": "^2.1.1",
     "@react-router/dev": "8.3.0",
     "@tailwindcss/vite": "^4.1.13",
     "@types/better-sqlite3": "^7.6.13",
@@ -62,12 +69,18 @@
     "ai-hero-cli": "0.13.0",
     "dependency-cruiser": "^18.9.0",
     "drizzle-kit": "^0.31.4",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
     "prettier": "^3.8.1",
     "shadcn": "^3.8.4",
     "tailwindcss": "^4.1.13",
     "tsx": "^4.23.13",
     "tw-animate-css": "^1.4.0",
-    "typescript": "^5.9.2",
+    "typescript": "^5.9.3",
+    "typescript-7": "npm:typescript@^7.0.2",
+    "typescript-eslint": "^8.75.0",
     "vite": "^7.1.7",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^5.0.5"
@@ -82,5 +95,13 @@
   },
   "overrides": {
     "dompurify": "3.4.17"
+  },
+  "lint-staged": {
+    "*": [
+      "biome format --no-errors-on-unmatched --files-ignore-unknown=true",
+      "node scripts/check-file-tokens.js"
+    ],
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": "eslint --no-warn-ignored",
+    "*.md": "prettier --check"
   }
 }
