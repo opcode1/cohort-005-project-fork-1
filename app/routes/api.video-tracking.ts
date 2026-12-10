@@ -2,6 +2,7 @@ import { data } from "react-router";
 import { z } from "zod";
 import type { Route } from "./+types/api.video-tracking";
 import { identity } from "~/lib/identity.server";
+import { requireLessonAccess } from "~/lib/access.server";
 import { parseJsonBody } from "~/lib/validation";
 import { db } from "~/db";
 import { videoWatchEvents } from "~/db/schema";
@@ -25,6 +26,10 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const { lessonId, eventType, positionSeconds } = parsed.data;
+
+  // Watched time counts toward the Watch Limit, so only someone who may see
+  // the lesson can add to it.
+  await requireLessonAccess(db, request, lessonId);
 
   db
     .insert(videoWatchEvents)
