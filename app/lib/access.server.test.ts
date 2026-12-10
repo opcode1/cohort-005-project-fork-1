@@ -280,14 +280,20 @@ describe("requireLessonAccess", () => {
   }
 
   function enroll(userId: number) {
-    db.insert(schema.enrollments).values({ userId, courseId: base.course.id }).run();
+    db.insert(schema.enrollments)
+      .values({ userId, courseId: base.course.id })
+      .run();
   }
 
   it("lets an enrolled Student reach the lesson, and names its course", async () => {
     const lesson = addLesson();
     enroll(base.user.id);
 
-    const access = await requireLessonAccess(db, await requestAs(base.user.id), lesson.id);
+    const access = await requireLessonAccess(
+      db,
+      await requestAs(base.user.id),
+      lesson.id
+    );
 
     expect(access.courseId).toBe(base.course.id);
     expect(access.userId).toBe(base.user.id);
@@ -296,7 +302,11 @@ describe("requireLessonAccess", () => {
   it("lets the course's own Instructor in without an Enrollment", async () => {
     const lesson = addLesson();
 
-    const access = await requireLessonAccess(db, await requestAs(base.instructor.id), lesson.id);
+    const access = await requireLessonAccess(
+      db,
+      await requestAs(base.instructor.id),
+      lesson.id
+    );
 
     expect(access.isStaff).toBe(true);
   });
