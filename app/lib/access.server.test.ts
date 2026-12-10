@@ -9,6 +9,7 @@ import {
   requireContentAccess,
   requireInstructor,
   requireInstructorOrAdmin,
+  requireLessonAccess,
   requireStaff,
 } from "./access.server";
 
@@ -223,5 +224,66 @@ describe("requireContentAccess", () => {
     await expect(
       requireContentAccess(db, await requestAs(null), base.course.id)
     ).rejects.toMatchObject(refusedWith(401));
+  });
+});
+
+describe("requireLessonAccess", () => {
+  function addLesson() {
+    const mod = db
+      .insert(schema.modules)
+      .values({ courseId: base.course.id, title: "Module 1", position: 1 })
+      .returning()
+      .get();
+    return db
+      .insert(schema.lessons)
+      .values({ moduleId: mod.id, title: "Lesson 1", position: 1 })
+      .returning()
+      .get();
+  }
+
+  function enroll(userId: number) {
+    db.insert(schema.enrollments).values({ userId, courseId: base.course.id }).run();
+  }
+
+  it("lets an enrolled Student reach the lesson, and names its course", async () => {
+    const lesson = addLesson();
+    enroll(base.user.id);
+
+    const access = await requireLessonAccess(db, await requestAs(base.user.id), lesson.id);
+
+    expect(access.courseId).toBe(base.course.id);
+    expect(access.userId).toBe(base.user.id);
+  });
+
+  it("lets the course's own Instructor in without an Enrollment", async () => {
+    const lesson = addLesson();
+
+    const access = await requireLessonAccess(db, await requestAs(base.instructor.id), lesson.id);
+
+    expect(access.isStaff).toBe(true);
+  });
+
+  it("refuses a Student without an Enrollment", async () => {
+    const lesson = addLesson();
+
+    await expect(
+      requireLessonAccess(db, await requestAs(base.user.id), lesson.id)
+    ).rejects.toMatchObject(refusedWith(403));
+  });
+
+  it("asks a signed-out visitor to sign in", async () => {
+    const lesson = addLesson();
+
+    await expect(
+      requireLessonAccess(db, await requestAs(null), lesson.id)
+    ).rejects.toMatchObject(refusedWith(401));
+  });
+
+  it("reports a lesson that doesn't exist", async () => {
+    enroll(base.user.id);
+
+    await expect(
+      requireLessonAccess(db, await requestAs(base.user.id), 999_999)
+    ).rejects.toMatchObject(refusedWith(404));
   });
 });

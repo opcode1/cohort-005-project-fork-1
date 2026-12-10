@@ -6,6 +6,8 @@ import {
   users,
   courses,
   enrollments,
+  lessons,
+  modules,
   purchases,
 } from "~/db/schema";
 import { identity } from "~/lib/identity.server";
@@ -175,6 +177,35 @@ export async function requireContentAccess(
   }
 
   return access;
+}
+
+function findCourseIdOfLesson(db: Queryable, lessonId: number) {
+  return db
+    .select({ courseId: modules.courseId })
+    .from(lessons)
+    .innerJoin(modules, eq(lessons.moduleId, modules.id))
+    .where(eq(lessons.id, lessonId))
+    .get()?.courseId;
+}
+
+/**
+ * Throws 401 when signed out, 404 when the lesson doesn't exist, and 403 when
+ * the user can't see its course's content. For writes that name a lesson by id
+ * alone, so they can't reach a course the user can't see.
+ */
+export async function requireLessonAccess(
+  db: Queryable,
+  request: Request,
+  lessonId: number
+): Promise<SignedInAccess & { courseId: number }> {
+  await requireUserId(request);
+
+  const courseId = findCourseIdOfLesson(db, lessonId);
+  if (courseId === undefined) {
+    throw data("Lesson not found", { status: 404 });
+  }
+
+  return { ...(await requireContentAccess(db, request, courseId)), courseId };
 }
 
 /**
