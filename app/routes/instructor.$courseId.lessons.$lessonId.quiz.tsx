@@ -3,52 +3,35 @@ import { Link, useFetcher, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/instructor.$courseId.lessons.$lessonId.quiz";
 import { requireStaff } from "~/lib/access.server";
-import {
-  QuestionType,
-  courses,
-  modules,
-  lessons,
-  quizzes,
-  quizQuestions,
-  quizOptions,
-  quizAttempts,
-  quizAnswers,
-} from "~/db/schema";
+import { QuestionType } from "~/db/schema";
 import { db } from "~/db";
-import { eq, sql } from "drizzle-orm";
-import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Circle,
-  GripVertical,
-  Plus,
-  Save,
-  Trash2,
-  XCircle,
-  AlertTriangle,
-} from "lucide-react";
-import {
-  DragDropContext,
-  Droppable,
-  Draggable,
-  type DropResult,
-} from "@hello-pangea/dnd";
+import { ArrowLeft, ArrowRight, Trash2, AlertTriangle } from "lucide-react";
+import type { DropResult } from "@hello-pangea/dnd";
 import { data, isRouteErrorResponse } from "react-router";
 import { z } from "zod";
 import { parseFormData, parseParams } from "~/lib/validation";
+import {
+  getCourseById,
+  getModuleById,
+  getLessonById,
+  getQuizByLessonId,
+  getQuizWithQuestions,
+  createQuiz,
+  deleteQuiz,
+  createQuestion,
+  createOption,
+} from "~/lib/quiz-builder.server";
+import type {
+  WizardOption,
+  WizardQuestion,
+  WizardState,
+} from "~/components/quiz-builder/wizard-types";
+import { StepIndicator } from "~/components/quiz-builder/step-indicator";
+import { renderStep1 } from "~/components/quiz-builder/settings-step";
+import { renderStep2 } from "~/components/quiz-builder/questions-step";
+import { renderStep3 } from "~/components/quiz-builder/answers-step";
+import { renderStep4 } from "~/components/quiz-builder/review-step";
 
 const quizParamsSchema = z.object({
   courseId: z.coerce.number().int(),
@@ -86,175 +69,8 @@ const quizActionSchema = z.discriminatedUnion("intent", [
   }),
 ]);
 
-// ─── Types for wizard state ───
-
-interface WizardOption {
-  id: string;
-  text: string;
-  isCorrect: boolean;
-}
-
-interface WizardQuestion {
-  id: string;
-  text: string;
-  type: QuestionType;
-  options: WizardOption[];
-}
-
-interface WizardState {
-  title: string;
-  passingScore: number;
-  questions: WizardQuestion[];
-}
-
 function generateId() {
   return Math.random().toString(36).slice(2, 10);
-}
-
-function getCourseById(id: number) {
-  return db.select().from(courses).where(eq(courses.id, id)).get();
-}
-
-function getModuleById(id: number) {
-  return db.select().from(modules).where(eq(modules.id, id)).get();
-}
-
-function getLessonById(id: number) {
-  return db.select().from(lessons).where(eq(lessons.id, id)).get();
-}
-
-function getQuizById(id: number) {
-  return db.select().from(quizzes).where(eq(quizzes.id, id)).get();
-}
-
-function getQuizByLessonId(lessonId: number) {
-  return db.select().from(quizzes).where(eq(quizzes.lessonId, lessonId)).get();
-}
-
-function getQuestionsByQuiz(quizId: number) {
-  return db
-    .select()
-    .from(quizQuestions)
-    .where(eq(quizQuestions.quizId, quizId))
-    .orderBy(quizQuestions.position)
-    .all();
-}
-
-function getQuizWithQuestions(quizId: number) {
-  const quiz = getQuizById(quizId);
-  if (!quiz) return null;
-
-  const questions = db
-    .select()
-    .from(quizQuestions)
-    .where(eq(quizQuestions.quizId, quizId))
-    .orderBy(quizQuestions.position)
-    .all();
-
-  const questionsWithOptions = questions.map((question) => {
-    const options = db
-      .select()
-      .from(quizOptions)
-      .where(eq(quizOptions.questionId, question.id))
-      .all();
-    return { ...question, options };
-  });
-
-  return { ...quiz, questions: questionsWithOptions };
-}
-
-function createQuiz(lessonId: number, title: string, passingScore: number) {
-  return db
-    .insert(quizzes)
-    .values({ lessonId, title, passingScore })
-    .returning()
-    .get();
-}
-
-function updateQuiz(
-  id: number,
-  title: string | null,
-  passingScore: number | null
-) {
-  const updates: Record<string, unknown> = {};
-  if (title !== null) updates.title = title;
-  if (passingScore !== null) updates.passingScore = passingScore;
-
-  if (Object.keys(updates).length === 0) {
-    return getQuizById(id);
-  }
-
-  return db
-    .update(quizzes)
-    .set(updates)
-    .where(eq(quizzes.id, id))
-    .returning()
-    .get();
-}
-
-function deleteQuiz(id: number) {
-  // Cascade: delete answers -> attempts -> options -> questions -> quiz
-  const questions = getQuestionsByQuiz(id);
-  for (const question of questions) {
-    db.delete(quizOptions).where(eq(quizOptions.questionId, question.id)).run();
-  }
-
-  const attempts = db
-    .select()
-    .from(quizAttempts)
-    .where(eq(quizAttempts.quizId, id))
-    .all();
-  for (const attempt of attempts) {
-    db.delete(quizAnswers).where(eq(quizAnswers.attemptId, attempt.id)).run();
-  }
-
-  db.delete(quizAttempts).where(eq(quizAttempts.quizId, id)).run();
-  db.delete(quizQuestions).where(eq(quizQuestions.quizId, id)).run();
-  return db.delete(quizzes).where(eq(quizzes.id, id)).returning().get();
-}
-
-function createQuestion(
-  quizId: number,
-  questionText: string,
-  questionType: QuestionType,
-  position: number | null
-) {
-  const pos =
-    position ??
-    db
-      .select({
-        max: sql<number>`coalesce(max(${quizQuestions.position}), 0)`,
-      })
-      .from(quizQuestions)
-      .where(eq(quizQuestions.quizId, quizId))
-      .get()!.max + 1;
-
-  return db
-    .insert(quizQuestions)
-    .values({ quizId, questionText, questionType, position: pos })
-    .returning()
-    .get();
-}
-
-function deleteQuestion(id: number) {
-  db.delete(quizOptions).where(eq(quizOptions.questionId, id)).run();
-  return db
-    .delete(quizQuestions)
-    .where(eq(quizQuestions.id, id))
-    .returning()
-    .get();
-}
-
-function createOption(
-  questionId: number,
-  optionText: string,
-  isCorrect: boolean
-) {
-  return db
-    .insert(quizOptions)
-    .values({ questionId, optionText, isCorrect })
-    .returning()
-    .get();
 }
 
 // ─── Meta ───
@@ -392,51 +208,6 @@ export async function action({ params, request }: Route.ActionArgs) {
   throw data("Invalid action.", { status: 400 });
 }
 
-// ─── Step Indicators ───
-
-const STEPS = [
-  { label: "Settings", number: 1 },
-  { label: "Questions", number: 2 },
-  { label: "Answers", number: 3 },
-  { label: "Review", number: 4 },
-];
-
-function StepIndicator({
-  currentStep,
-  onStepClick,
-}: {
-  currentStep: number;
-  onStepClick: (step: number) => void;
-}) {
-  return (
-    <div className="mb-8 flex items-center justify-center gap-2">
-      {STEPS.map((step, i) => (
-        <div key={step.number} className="flex items-center">
-          <button
-            type="button"
-            onClick={() => onStepClick(step.number)}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-              step.number === currentStep
-                ? "bg-primary text-primary-foreground"
-                : step.number < currentStep
-                  ? "bg-primary/20 text-primary hover:bg-primary/30"
-                  : "bg-muted text-muted-foreground"
-            }`}
-          >
-            {step.number < currentStep ? (
-              <CheckCircle2 className="size-4" />
-            ) : (
-              <Circle className="size-4" />
-            )}
-            {step.label}
-          </button>
-          {i < STEPS.length - 1 && <div className="mx-2 h-px w-8 bg-border" />}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ─── Component ───
 
 export default function QuizBuilderWizard({
@@ -476,7 +247,8 @@ export default function QuizBuilderWizard({
 
   // Toast on success
   const fetcherData = fetcher.data as
-    { success?: boolean; deleted?: boolean; error?: string } | undefined;
+    | { success?: boolean; deleted?: boolean; error?: string }
+    | undefined;
 
   if (fetcher.state === "idle" && fetcherData?.success) {
     if (fetcherData.deleted) {
@@ -486,50 +258,6 @@ export default function QuizBuilderWizard({
       toast.success("Quiz saved.");
       navigate(`/instructor/${course.id}/lessons/${lesson.id}`);
     }
-  }
-
-  // ─── Step 1: Settings ───
-  function renderStep1() {
-    return (
-      <Card>
-        <CardHeader>
-          <h2 className="text-lg font-semibold">Quiz Settings</h2>
-          <p className="text-sm text-muted-foreground">
-            Set the quiz title and passing score.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="quizTitle">Quiz Title</Label>
-            <Input
-              id="quizTitle"
-              value={wizard.title}
-              onChange={(e) =>
-                setWizard((prev) => ({ ...prev, title: e.target.value }))
-              }
-              placeholder="e.g. Module 1 Quiz"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="passingScore">Passing Score (%)</Label>
-            <Input
-              id="passingScore"
-              type="number"
-              min={0}
-              max={100}
-              value={wizard.passingScore}
-              onChange={(e) =>
-                setWizard((prev) => ({
-                  ...prev,
-                  passingScore: parseInt(e.target.value, 10) || 0,
-                }))
-              }
-              className="max-w-32"
-            />
-          </div>
-        </CardContent>
-      </Card>
-    );
   }
 
   // ─── Step 2: Questions ───
@@ -606,120 +334,6 @@ export default function QuizBuilderWizard({
     });
   }
 
-  function renderStep2() {
-    return (
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <h2 className="text-lg font-semibold">Questions</h2>
-            <p className="text-sm text-muted-foreground">
-              Add questions to your quiz. Drag to reorder. You&apos;ll set
-              answer options in the next step.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {wizard.questions.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                No questions added yet. Click &quot;Add Question&quot; to get
-                started.
-              </p>
-            )}
-
-            <DragDropContext onDragEnd={handleQuestionDragEnd}>
-              <Droppable droppableId="quiz-questions" type="question">
-                {(provided) => (
-                  <div
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                    className="space-y-4"
-                  >
-                    {wizard.questions.map((q, idx) => (
-                      <Draggable key={q.id} draggableId={q.id} index={idx}>
-                        {(dragProvided, snapshot) => (
-                          <div
-                            ref={dragProvided.innerRef}
-                            {...dragProvided.draggableProps}
-                            className={`flex items-start gap-3 rounded-lg border p-4 ${
-                              snapshot.isDragging
-                                ? "bg-muted shadow-lg ring-2 ring-primary/20"
-                                : ""
-                            }`}
-                          >
-                            <div
-                              {...dragProvided.dragHandleProps}
-                              className="mt-2 cursor-grab text-muted-foreground hover:text-foreground"
-                            >
-                              <GripVertical className="size-4" />
-                            </div>
-                            <span className="mt-2 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
-                              {idx + 1}
-                            </span>
-                            <div className="flex-1 space-y-3">
-                              <Input
-                                value={q.text}
-                                onChange={(e) =>
-                                  updateQuestion(q.id, {
-                                    text: e.target.value,
-                                  })
-                                }
-                                placeholder="Enter question text..."
-                              />
-                              <div className="flex items-center gap-2">
-                                <Label className="text-xs text-muted-foreground">
-                                  Type:
-                                </Label>
-                                <Select
-                                  value={q.type}
-                                  onValueChange={(val) =>
-                                    updateQuestion(q.id, {
-                                      type: val as QuestionType,
-                                    })
-                                  }
-                                >
-                                  <SelectTrigger className="w-48">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem
-                                      value={QuestionType.MultipleChoice}
-                                    >
-                                      Multiple Choice
-                                    </SelectItem>
-                                    <SelectItem value={QuestionType.TrueFalse}>
-                                      True / False
-                                    </SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeQuestion(q.id)}
-                              className="text-destructive hover:text-destructive"
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-                        )}
-                      </Draggable>
-                    ))}
-                    {provided.placeholder}
-                  </div>
-                )}
-              </Droppable>
-            </DragDropContext>
-
-            <Button variant="outline" onClick={addQuestion}>
-              <Plus className="mr-1.5 size-4" />
-              Add Question
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   // ─── Step 3: Answers ───
   function addOption(questionId: string) {
     setWizard((prev) => ({
@@ -783,246 +397,6 @@ export default function QuizBuilderWizard({
         };
       }),
     }));
-  }
-
-  function renderStep3() {
-    return (
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <h2 className="text-lg font-semibold">Answer Options</h2>
-            <p className="text-sm text-muted-foreground">
-              Set answer options for each question and mark the correct answer.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {wizard.questions.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Go back and add questions first.
-              </p>
-            )}
-
-            {wizard.questions.map((q, idx) => (
-              <div key={q.id} className="rounded-lg border p-4">
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
-                    {idx + 1}
-                  </span>
-                  <span className="font-medium">
-                    {q.text || "(No question text)"}
-                  </span>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {q.type === QuestionType.TrueFalse
-                      ? "True/False"
-                      : "Multiple Choice"}
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {q.options.map((opt) => (
-                    <div key={opt.id} className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setCorrectOption(q.id, opt.id)}
-                        className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                          opt.isCorrect
-                            ? "border-green-500 bg-green-500 text-white"
-                            : "border-muted-foreground/30 hover:border-green-500/50"
-                        }`}
-                      >
-                        {opt.isCorrect && <Check className="size-3" />}
-                      </button>
-                      {q.type === QuestionType.TrueFalse ? (
-                        <span className="text-sm">{opt.text}</span>
-                      ) : (
-                        <Input
-                          value={opt.text}
-                          onChange={(e) =>
-                            updateOption(q.id, opt.id, {
-                              text: e.target.value,
-                            })
-                          }
-                          placeholder="Enter option text..."
-                          className="flex-1"
-                        />
-                      )}
-                      {q.type === QuestionType.MultipleChoice &&
-                        q.options.length > 2 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeOption(q.id, opt.id)}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="size-3" />
-                          </Button>
-                        )}
-                    </div>
-                  ))}
-                </div>
-
-                {q.type === QuestionType.MultipleChoice && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => addOption(q.id)}
-                    className="mt-2"
-                  >
-                    <Plus className="mr-1 size-3" />
-                    Add Option
-                  </Button>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // ─── Step 4: Review ───
-  function renderStep4() {
-    const validationErrors: string[] = [];
-    if (!wizard.title.trim()) validationErrors.push("Quiz title is required.");
-    if (wizard.questions.length === 0)
-      validationErrors.push("At least one question is required.");
-    for (const q of wizard.questions) {
-      if (!q.text.trim())
-        validationErrors.push(
-          `Question ${wizard.questions.indexOf(q) + 1} has no text.`
-        );
-      if (q.options.length < 2)
-        validationErrors.push(
-          `Question ${wizard.questions.indexOf(q) + 1} needs at least 2 options.`
-        );
-      if (!q.options.some((o) => o.isCorrect))
-        validationErrors.push(
-          `Question ${wizard.questions.indexOf(q) + 1} has no correct answer.`
-        );
-      for (const opt of q.options) {
-        if (!opt.text.trim())
-          validationErrors.push(
-            `Question ${wizard.questions.indexOf(q) + 1} has an empty option.`
-          );
-      }
-    }
-
-    const isValid = validationErrors.length === 0;
-
-    return (
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <h2 className="text-lg font-semibold">Review Quiz</h2>
-            <p className="text-sm text-muted-foreground">
-              Review your quiz before saving.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Quiz summary */}
-            <div className="rounded-lg bg-muted/50 p-4">
-              <div className="space-y-1 text-sm">
-                <div>
-                  <span className="font-medium">Title:</span>{" "}
-                  {wizard.title || "(empty)"}
-                </div>
-                <div>
-                  <span className="font-medium">Passing Score:</span>{" "}
-                  {wizard.passingScore}%
-                </div>
-                <div>
-                  <span className="font-medium">Questions:</span>{" "}
-                  {wizard.questions.length}
-                </div>
-              </div>
-            </div>
-
-            {/* Questions review */}
-            {wizard.questions.map((q, idx) => (
-              <div key={q.id} className="rounded-lg border p-4">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
-                    {idx + 1}
-                  </span>
-                  <span className="font-medium">
-                    {q.text || "(No question text)"}
-                  </span>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {q.type === QuestionType.TrueFalse
-                      ? "True/False"
-                      : "Multiple Choice"}
-                  </span>
-                </div>
-                <div className="ml-8 space-y-1">
-                  {q.options.map((opt) => (
-                    <div
-                      key={opt.id}
-                      className="flex items-center gap-2 text-sm"
-                    >
-                      {opt.isCorrect ? (
-                        <CheckCircle2 className="size-4 text-green-500" />
-                      ) : (
-                        <XCircle className="size-4 text-muted-foreground/40" />
-                      )}
-                      <span
-                        className={
-                          opt.isCorrect ? "font-medium text-green-700" : ""
-                        }
-                      >
-                        {opt.text || "(empty)"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            {/* Validation errors */}
-            {validationErrors.length > 0 && (
-              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-                <p className="mb-2 text-sm font-medium text-destructive">
-                  Please fix these issues before saving:
-                </p>
-                <ul className="list-inside list-disc space-y-1 text-sm text-destructive">
-                  {validationErrors.map((err, i) => (
-                    <li key={i}>{err}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Save button */}
-            <div className="flex items-center gap-3">
-              <Button
-                disabled={!isValid || fetcher.state !== "idle"}
-                onClick={() => {
-                  fetcher.submit(
-                    {
-                      intent: "save-quiz",
-                      wizardData: JSON.stringify(wizard),
-                    },
-                    { method: "post" }
-                  );
-                }}
-              >
-                <Save className="mr-1.5 size-4" />
-                {fetcher.state !== "idle"
-                  ? "Saving..."
-                  : isEditing
-                    ? "Update Quiz"
-                    : "Create Quiz"}
-              </Button>
-
-              {fetcherData?.error && (
-                <span className="text-sm text-destructive">
-                  {fetcherData.error}
-                </span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
   }
 
   // ─── Navigation ───
@@ -1098,10 +472,24 @@ export default function QuizBuilderWizard({
       <StepIndicator currentStep={step} onStepClick={setStep} />
 
       {/* Step content */}
-      {step === 1 && renderStep1()}
-      {step === 2 && renderStep2()}
-      {step === 3 && renderStep3()}
-      {step === 4 && renderStep4()}
+      {step === 1 && renderStep1({ wizard, setWizard })}
+      {step === 2 &&
+        renderStep2({
+          wizard,
+          addQuestion,
+          removeQuestion,
+          updateQuestion,
+          handleQuestionDragEnd,
+        })}
+      {step === 3 &&
+        renderStep3({
+          wizard,
+          addOption,
+          removeOption,
+          updateOption,
+          setCorrectOption,
+        })}
+      {step === 4 && renderStep4({ wizard, fetcher, isEditing, fetcherData })}
 
       {/* Step navigation */}
       <div className="mt-6 flex items-center justify-between">
