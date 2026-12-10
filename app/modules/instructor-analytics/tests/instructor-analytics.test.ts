@@ -6,9 +6,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "~/db/schema";
 import { CourseStatus, LessonProgressStatus, UserRole } from "~/db/schema";
-import { markdown } from "~/lib/text";
-import { createTestDb, seedBaseData, type TestDb } from "~/test/setup";
+import { createTestDb, seedBaseData } from "~/test/setup";
 import { getInstructorAnalytics, type AnalyticsViewer } from "../index.server";
+
+type TestDb = ReturnType<typeof createTestDb>;
 
 const NOW = new Date("2026-10-06T12:00:00.000Z");
 const DAY = 86_400_000;
@@ -58,7 +59,7 @@ function course(
       title,
       slug: title.toLowerCase().replaceAll(" ", "-"),
       description: title,
-      salesCopy: markdown(title),
+      salesCopy: title,
       instructorId,
       categoryId: base.category.id,
       status,
@@ -163,7 +164,7 @@ function comment(
       userId,
       lessonId,
       parentId: options.parentId ?? null,
-      body: markdown("?"),
+      body: "?",
       createdAt: options.createdAt ?? daysAgo(1),
       deletedAt: options.deleted ? daysAgo(0) : null,
     })
