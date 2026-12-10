@@ -13,8 +13,7 @@
       "!.agents",
       "!.claude/skills",
       "!package-lock.json",
-      "!app/lib/suprsend-serviceworker.js",
-      "!app/routes/instructor.$courseId.lessons.$lessonId.quiz.tsx"
+      "!app/lib/suprsend-serviceworker.js"
     ]
   },
   "formatter": {
