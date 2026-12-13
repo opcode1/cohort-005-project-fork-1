@@ -1,5 +1,7 @@
-import { RuleTester } from "eslint";
-import rule from "./no-dynamic-sql-raw.js";
+import { RuleTester } from "oxlint/plugins-dev";
+import plugin from "./sql.js";
+
+const rule = plugin.rules["no-dynamic-raw"];
 
 const ruleTester = new RuleTester({
   languageOptions: { ecmaVersion: "latest", sourceType: "module" },
@@ -7,7 +9,7 @@ const ruleTester = new RuleTester({
 
 const errors = [{ messageId: "dynamic" }];
 
-ruleTester.run("no-dynamic-sql-raw", rule, {
+ruleTester.run("sql/no-dynamic-raw", rule, {
   valid: [
     `import { sql } from "drizzle-orm"; sql.raw("DESC");`,
     `import { sql } from "drizzle-orm"; sql.raw(\`created_at DESC\`);`,

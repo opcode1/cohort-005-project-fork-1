@@ -56,7 +56,7 @@ function isDrizzleSql(scope, node) {
   return false;
 }
 
-export default {
+const noDynamicRaw = {
   meta: {
     type: "problem",
     docs: {
@@ -84,4 +84,11 @@ export default {
       },
     };
   },
+};
+
+// An Oxlint JS plugin: .oxlintrc.json loads it, and the rule runs as
+// `sql/no-dynamic-raw`.
+export default {
+  meta: { name: "sql" },
+  rules: { "no-dynamic-raw": noDynamicRaw },
 };
