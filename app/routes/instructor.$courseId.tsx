@@ -3,7 +3,6 @@ import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/instructor.$courseId";
 import { requireStaff } from "~/lib/access.server";
-import { CourseStatus } from "~/db/schema";
 import { db } from "~/db";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
@@ -327,19 +326,6 @@ export async function action({ params, request }: Route.ActionArgs) {
   throw data("Invalid action.", { status: 400 });
 }
 
-function statusBadgeColor(status: string) {
-  switch (status) {
-    case CourseStatus.Published:
-      return "text-green-800 dark:text-green-400";
-    case CourseStatus.Draft:
-      return "text-yellow-800 dark:text-yellow-400";
-    case CourseStatus.Archived:
-      return "text-gray-800 dark:text-gray-400";
-    default:
-      return "";
-  }
-}
-
 export default function InstructorCourseEditor({
   loaderData,
 }: Route.ComponentProps) {
@@ -437,12 +423,9 @@ export default function InstructorCourseEditor({
 
       {/* Course Header with inline editing */}
       <div className="mb-8">
-        <InlineEditableTitle value={course.title} courseId={course.id} />
+        <InlineEditableTitle value={course.title} />
         <div className="mt-2">
-          <InlineEditableDescription
-            value={course.description}
-            courseId={course.id}
-          />
+          <InlineEditableDescription value={course.description} />
         </div>
 
         {/* Stats row */}

@@ -3,13 +3,7 @@ import { useFetcher } from "react-router";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 
-export function InlineEditableTitle({
-  value,
-  courseId,
-}: {
-  value: string;
-  courseId: number;
-}) {
+export function InlineEditableTitle({ value }: { value: string }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -87,13 +81,7 @@ export function InlineEditableTitle({
   );
 }
 
-export function InlineEditableDescription({
-  value,
-  courseId,
-}: {
-  value: string;
-  courseId: number;
-}) {
+export function InlineEditableDescription({ value }: { value: string }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(value);
   const textareaRef = useRef<HTMLTextAreaElement>(null);

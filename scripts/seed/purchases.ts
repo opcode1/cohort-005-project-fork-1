@@ -21,8 +21,7 @@ export function seedPurchases({
   // ─── Purchases ───
   // Individual purchases for enrolled students
 
-  const [purchase1] = db
-    .insert(schema.purchases)
+  db.insert(schema.purchases)
     .values({
       userId: students[0].id, // Emma — bought course 1 individually
       courseId: course1.id,
@@ -30,8 +29,7 @@ export function seedPurchases({
       country: "US",
       createdAt: daysAgo(50),
     })
-    .returning()
-    .all();
+    .run();
 
   db.insert(schema.purchases)
     .values({

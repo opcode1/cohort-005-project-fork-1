@@ -117,7 +117,7 @@ function getLessonCountForCourse(courseId: number) {
   return count?.count ?? 0;
 }
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [
     { title: "Cadence — Learn at your own pace" },
     {

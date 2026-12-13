@@ -83,7 +83,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { id: currentUserId } = await requireInstructor(db, request);
+  await requireInstructor(db, request);
 
   const categories = getAllCategories();
 

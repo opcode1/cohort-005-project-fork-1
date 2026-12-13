@@ -151,7 +151,7 @@ function renderOpenAIResponsesContent(item: any): string {
   }
 }
 
-export function renderOpenAIResponse(raw: string, reqJson: any): string {
+export function renderOpenAIResponse(raw: string): string {
   const events = sseData(raw);
   const isResponses = events.some(
     (e) => typeof e.type === "string" && e.type.startsWith("response.")

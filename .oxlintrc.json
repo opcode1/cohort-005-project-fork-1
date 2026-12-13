@@ -7,6 +7,7 @@
     "app/lib/suprsend-serviceworker.js"
   ],
   "rules": {
+    "no-unused-vars": ["warn", { "ignoreRestSiblings": true }],
     "sql/no-dynamic-raw": "error"
   }
 }
