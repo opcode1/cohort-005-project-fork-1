@@ -259,7 +259,6 @@ export function ContentTab({
                                               </Link>
                                               <DeleteLessonButton
                                                 lessonId={lesson.id}
-                                                lessonTitle={lesson.title}
                                               />
                                             </div>
                                           </li>

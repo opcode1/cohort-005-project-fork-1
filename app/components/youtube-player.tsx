@@ -10,9 +10,7 @@ declare global {
 type YouTubePlayerProps = {
   videoUrl: string;
   lessonId: number;
-  title: string;
   startPosition: number;
-  durationMinutes: number | null;
   watchProgress: number;
   trackingEnabled: boolean;
   autoplay?: boolean;
@@ -65,9 +63,7 @@ function loadYouTubeAPI(): Promise<void> {
 export function YouTubePlayer({
   videoUrl,
   lessonId,
-  title,
   startPosition,
-  durationMinutes,
   watchProgress: initialProgress,
   trackingEnabled,
   autoplay = false,
@@ -79,9 +75,6 @@ export function YouTubePlayer({
     null
   );
   const [progress, setProgress] = useState(initialProgress);
-  const [videoDuration, setVideoDuration] = useState(
-    durationMinutes ? durationMinutes * 60 : 0
-  );
 
   const videoId = extractVideoId(videoUrl);
 
@@ -106,7 +99,6 @@ export function YouTubePlayer({
     const currentTime = player.getCurrentTime();
     const duration = player.getDuration();
     if (duration > 0) {
-      setVideoDuration(duration);
       const pct = Math.min(Math.round((currentTime / duration) * 100), 100);
       setProgress((prev) => Math.max(prev, pct));
     }
@@ -151,10 +143,6 @@ export function YouTubePlayer({
         events: {
           onReady: () => {
             playerRef.current = player;
-            if (player && typeof player.getDuration === "function") {
-              const d = player.getDuration();
-              if (d > 0) setVideoDuration(d);
-            }
             if (autoplay && player && typeof player.playVideo === "function") {
               try {
                 player.playVideo();

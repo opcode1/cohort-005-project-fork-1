@@ -189,8 +189,7 @@ export function renderAnthropicResponse(raw: string): string {
         if (ev.usage) usage = ev.usage;
         break;
       case "message_start":
-        if (ev.message?.usage)
-          usage = { ...ev.message.usage, ...(usage ?? {}) };
+        if (ev.message?.usage) usage = { ...ev.message.usage, ...usage };
         break;
     }
   }

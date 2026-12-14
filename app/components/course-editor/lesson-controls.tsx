@@ -79,13 +79,7 @@ export function InlineEditableLessonTitle({
   );
 }
 
-export function DeleteLessonButton({
-  lessonId,
-  lessonTitle,
-}: {
-  lessonId: number;
-  lessonTitle: string;
-}) {
+export function DeleteLessonButton({ lessonId }: { lessonId: number }) {
   const [confirming, setConfirming] = useState(false);
   const fetcher = useFetcher();
 

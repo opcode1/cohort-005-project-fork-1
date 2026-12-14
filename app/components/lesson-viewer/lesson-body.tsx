@@ -43,9 +43,7 @@ export function LessonBody({
         <YouTubePlayer
           videoUrl={lesson.videoUrl}
           lessonId={lesson.id}
-          title={lesson.title}
           startPosition={lastWatchPosition}
-          durationMinutes={lesson.durationMinutes}
           watchProgress={watchProgress}
           trackingEnabled={enrolled && !!currentUserId}
           autoplay={autoplay}

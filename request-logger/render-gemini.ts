@@ -32,7 +32,7 @@ export function renderGeminiRequest(rawJson: any): string {
 
   const params = renderParams(
     {
-      ...(j.generationConfig ?? {}),
+      ...j.generationConfig,
       toolConfig: j.toolConfig,
       safetySettings: j.safetySettings,
     },

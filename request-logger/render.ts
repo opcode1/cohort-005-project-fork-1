@@ -127,7 +127,7 @@ export function renderMarkdown(input: RenderInput): string {
       "<request>\n\n" +
         renderRequest(input, reqJson, requestText) +
         "\n\n</request>",
-      "<response>\n\n" + renderResponse(input, reqJson) + "\n\n</response>",
+      "<response>\n\n" + renderResponse(input) + "\n\n</response>",
     ].join("\n\n") + "\n"
   );
 }
@@ -203,7 +203,7 @@ function renderRequest(
 // Response rendering (reassembled from the streamed SSE)
 // ---------------------------------------------------------------------------
 
-function renderResponse(input: RenderInput, reqJson: any): string {
+function renderResponse(input: RenderInput): string {
   const raw = input.responseRaw;
   if (raw.trim().length === 0) return "_(empty response)_";
 
@@ -236,7 +236,7 @@ function renderResponse(input: RenderInput, reqJson: any): string {
     }
     if (input.renderer === "anthropic") return renderAnthropicResponse(raw);
     if (input.renderer === "gemini") return renderGeminiResponse(raw);
-    return renderOpenAIResponse(raw, reqJson);
+    return renderOpenAIResponse(raw);
   } catch (err) {
     return (
       `<!-- response renderer error, showing raw stream: ${(err as Error).message} -->\n\n` +

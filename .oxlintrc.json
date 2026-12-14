@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./lint-rules/sql.js"],
+  "ignorePatterns": [
+    "drizzle/meta/**",
+    ".agents/skills/**",
+    "app/lib/suprsend-serviceworker.js"
+  ],
+  "rules": {
+    "no-unused-vars": ["warn", { "ignoreRestSiblings": true }],
+    "sql/no-dynamic-raw": "error"
+  }
+}

@@ -68,10 +68,6 @@ const lessonParamsSchema = z.object({
   lessonId: z.coerce.number().int(),
 });
 
-const markCompleteSchema = z.object({
-  intent: z.literal("mark-complete"),
-});
-
 const saveNoteSchema = z.object({ body: noteBodySchema });
 
 export function meta({ loaderData }: Route.MetaArgs) {

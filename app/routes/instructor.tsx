@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { CourseImage } from "~/components/course-image";
-import { data, isRouteErrorResponse } from "react-router";
+import { isRouteErrorResponse } from "react-router";
 import { CourseStatus } from "~/db/schema";
 import { db } from "~/db";
 import { courses, modules, lessons, enrollments } from "~/db/schema";
