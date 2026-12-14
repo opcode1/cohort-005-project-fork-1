@@ -4,6 +4,7 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import type { UserRole } from "~/db/schema";
 import { ChevronDown, ChevronUp, Globe } from "lucide-react";
+import { Popover } from "radix-ui";
 
 interface DevUser {
   id: number;
@@ -96,29 +97,39 @@ export function DevUI({
           </div>
         )}
 
-        <div className="relative">
-          <Button
-            size="sm"
-            variant="outline"
-            className="w-full justify-between"
-            onClick={() => setOpen(!open)}
-          >
-            Switch user
-            <ChevronDown
-              className={cn(
-                "size-3 transition-transform",
-                open && "rotate-180"
-              )}
-            />
-          </Button>
+        {/* Popover closes on an outside click and on Escape. Picking a user
+            closes it too: the DevUI stays mounted across the switch, so
+            otherwise the list would still be open on the next page. */}
+        <Popover.Root open={open} onOpenChange={setOpen}>
+          <Popover.Trigger asChild>
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full justify-between"
+            >
+              Switch user
+              <ChevronDown
+                className={cn(
+                  "size-3 transition-transform",
+                  open && "rotate-180"
+                )}
+              />
+            </Button>
+          </Popover.Trigger>
 
-          {open && (
-            <div className="absolute bottom-full mb-1 max-h-64 w-full overflow-y-auto rounded-md border bg-popover shadow-md">
+          <Popover.Portal>
+            <Popover.Content
+              side="top"
+              align="start"
+              sideOffset={4}
+              className="z-[60] max-h-64 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-md border bg-popover shadow-md"
+            >
               {users.map((user) => (
                 <Form
                   key={user.id}
                   method="post"
                   action={`/api/switch-user?redirectTo=${encodeURIComponent(location.pathname + location.search)}`}
+                  onSubmit={() => setOpen(false)}
                 >
                   <input type="hidden" name="userId" value={user.id} />
                   <button
@@ -133,9 +144,9 @@ export function DevUI({
                   </button>
                 </Form>
               ))}
-            </div>
-          )}
-        </div>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
 
         {/* Country Override (PPP) */}
         <div className="mt-3 border-t border-dashed pt-3">
