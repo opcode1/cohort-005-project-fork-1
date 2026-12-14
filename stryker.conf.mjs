@@ -18,6 +18,11 @@ const config = {
     // and Stryker then concludes that the project has no tests. Set this
     // option to false, so that the runner starts the full suite instead.
     related: false,
+    // The runner defaults to the "threads" pool; `npm run test` uses Vitest's
+    // default, "forks". Match it. In a worker thread, `process.env.TZ = "UTC"`
+    // does not change the time zone, so the instructor-analytics tests, which
+    // set it, fail the dry run in any time zone behind UTC.
+    pool: "forks",
   },
   // "json" writes the report to `reports/mutation/mutation.json`. This is the
   // same data as the HTML report, but an agent or `jq` can read it directly.
