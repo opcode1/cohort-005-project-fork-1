@@ -7,6 +7,9 @@ export default defineConfig({
     globals: true,
     exclude: [
       ...configDefaults.exclude,
+      // Agent worktrees in .claude/worktrees are full copies of the repo, so
+      // without this every test runs once per worktree too.
+      ".claude/**",
       // Stryker copies the project into `.stryker-tmp` for each run. If a run
       // stops early, the directory stays. Without this pattern, `npm run test`
       // then finds each test two times and gives a count that is twice the
