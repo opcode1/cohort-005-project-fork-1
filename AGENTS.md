@@ -3,7 +3,7 @@
 Do these checks in this order before you report a change to `app/` as complete:
 
 1. `npm run typecheck`
-2. `npm run lint`
+2. `npm run lint:oxlint`
 3. `npm run lint:boundaries`
 4. `npm run test`
 
