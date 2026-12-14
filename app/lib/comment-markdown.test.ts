@@ -20,14 +20,15 @@ describe("renderComment", () => {
       const html = await renderComment("```typescript\nconst a = 1;\n```");
 
       expect(html).toContain("shiki");
-      expect(html).toContain("const");
+      // Highlighted: the keyword gets its own coloured span.
+      expect(html).toMatch(/<span style="color:#[0-9A-F]{6}">const<\/span>/i);
     });
 
-    it("falls back to a plain block for unknown languages", async () => {
+    it("renders unknown languages through shiki as plain text", async () => {
       const html = await renderComment("```brainfuck\n+++\n```");
 
-      expect(html).toContain("<pre");
-      expect(html).toContain("+++");
+      expect(html).toContain('class="shiki');
+      expect(html).toContain("<span>+++</span>");
     });
 
     it("escapes markup inside code blocks", async () => {
@@ -80,15 +81,22 @@ describe("renderComment", () => {
 
       expect(html).not.toContain("<style>");
     });
+
+    it("escapes ampersands and quotes as well as angle brackets", async () => {
+      const html = await renderComment(`<p title="a & 'b'">`);
+
+      expect(html).toContain("&lt;p title=&quot;a &amp; &#39;b&#39;&quot;&gt;");
+    });
   });
 
   describe("links", () => {
     it("keeps http and https links and marks them nofollow", async () => {
       const html = await renderComment("[docs](https://example.test/a)");
 
-      expect(html).toContain('href="https://example.test/a"');
-      expect(html).toContain('rel="nofollow noopener noreferrer"');
-      expect(html).toContain('target="_blank"');
+      // The whole tag, so nothing extra (like an empty title) slips in.
+      expect(html).toContain(
+        '<a href="https://example.test/a" rel="nofollow noopener noreferrer" target="_blank">docs</a>'
+      );
     });
 
     it("keeps relative links", async () => {
@@ -119,12 +127,20 @@ describe("renderComment", () => {
       expect(html).not.toContain("<a ");
     });
 
-    it("escapes quotes in a link title", async () => {
+    it("does not let text after a link title become an attribute", async () => {
       const html = await renderComment(
         '[x](https://example.test "a" onmouseover="alert(1)")'
       );
 
       expect(html).not.toContain('onmouseover="alert(1)"');
+    });
+
+    it("keeps a link title, escaped", async () => {
+      const html = await renderComment(
+        `[x](https://example.test "a \\"b\\" & 'c'")`
+      );
+
+      expect(html).toContain('title="a &quot;b&quot; &amp; &#39;c&#39;"');
     });
 
     it("keeps autolinks", async () => {
