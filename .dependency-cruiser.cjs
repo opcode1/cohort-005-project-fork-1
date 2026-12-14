@@ -82,6 +82,14 @@ module.exports = {
       from: { path: `^${R}/instructor-analytics/` },
       to: { path: "^app/db/index\\.ts$", reachable: true },
     },
+    {
+      name: "components-never-reach-the-db",
+      comment:
+        "Components ship to the browser. The app's connection (app/db/index.ts) loads better-sqlite3, which throws in the browser and stops every page that renders the component from hydrating, so no click handler works. Read data in a route loader and pass it in as props. Components may still import types from the schema.",
+      severity: "error",
+      from: { path: "^app/components/" },
+      to: { path: "^app/db/index\\.ts$", reachable: true },
+    },
 
     // --- Layering (optional, off by default) ----------------------------------
     // Interface-hiding controls HOW you import (through the entry points).
