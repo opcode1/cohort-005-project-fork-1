@@ -6,6 +6,7 @@ Do these checks in this order before you report a change to `app/` as complete:
 2. `npm run lint:oxlint`
 3. `npm run lint:boundaries`
 4. `npm run test`
+5. `npm run test:mutation`
 
 `app/modules/` holds deep modules: see [app/modules/README.md](./app/modules/README.md) before adding or importing one.
 
