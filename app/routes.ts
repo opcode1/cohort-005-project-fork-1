@@ -57,4 +57,5 @@ export default [
   route("api/set-dev-country", "routes/api.set-dev-country.ts"),
   route("api/notification-token", "routes/api.notification-token.ts"),
   route("serviceworker.js", "routes/serviceworker.ts"),
+  route("api/feedback", "routes/api.feedback.ts"),
 ] satisfies RouteConfig;
