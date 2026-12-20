@@ -38,7 +38,7 @@ describe("noteEditorState", () => {
     ["2026-12-20T11:00:00Z", "Saved 1h ago"],
     ["2026-12-19T12:00:00Z", "Saved 1d ago"],
     ["2026-11-21T12:00:00Z", "Saved 29d ago"],
-    ["2026-11-20T12:00:00Z", "Saved on Nov 20, 2026"],
+    ["2026-11-20T12:00:00Z", "Saved Nov 20, 2026"],
   ])("saved at %s reads %s", (updatedAt, status) => {
     const note = { body: "x", updatedAt };
     expect(noteEditorState({ ...base, saved: note, draft: "x" }).status).toBe(
