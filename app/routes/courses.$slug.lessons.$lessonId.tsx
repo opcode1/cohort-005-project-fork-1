@@ -11,11 +11,11 @@ import {
   canBookmarkAndNote,
   getNote,
   isBookmarked,
-  MAX_NOTE_LENGTH,
   noteBodySchema,
   saveNote,
   toggleBookmark,
 } from "~/lib/bookmarks-notes.server";
+import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 import { renderMarkdown } from "~/lib/markdown.server";
 import { data, isRouteErrorResponse } from "react-router";
 import { z } from "zod";

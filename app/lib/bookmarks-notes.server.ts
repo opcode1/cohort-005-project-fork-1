@@ -5,8 +5,6 @@ import type { Db } from "~/db/types";
 import type { Access } from "~/lib/access.server";
 import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 
-export { MAX_NOTE_LENGTH };
-
 // ─── Bookmarks and Notes ───
 // What a Student attaches to a Lesson for themselves. See GLOSSARY.md: a Note
 // is private to the Student who wrote it, so nothing outside the Student's own
@@ -22,7 +20,10 @@ export { MAX_NOTE_LENGTH };
 export const noteBodySchema = z
   .string()
   .trim()
-  .max(MAX_NOTE_LENGTH, "A note can be at most 2,000 characters.");
+  .max(
+    MAX_NOTE_LENGTH,
+    `A note can be at most ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`
+  );
 
 export type SaveNoteResult = { ok: true } | { ok: false; error: string };
 
