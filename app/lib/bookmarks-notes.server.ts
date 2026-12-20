@@ -3,6 +3,9 @@ import { z } from "zod";
 import { bookmarks, courses, lessons, modules, notes } from "~/db/schema";
 import type { Db } from "~/db/types";
 import type { Access } from "~/lib/access.server";
+import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
+
+export { MAX_NOTE_LENGTH };
 
 // ─── Bookmarks and Notes ───
 // What a Student attaches to a Lesson for themselves. See GLOSSARY.md: a Note
@@ -11,8 +14,6 @@ import type { Access } from "~/lib/access.server";
 // held by the unique indexes, not by these functions alone.
 //
 // Database first, positional parameters (project convention).
-
-export const MAX_NOTE_LENGTH = 2000;
 
 /**
  * A Note body as typed: plain text, trimmed, never rendered as Markdown. An
