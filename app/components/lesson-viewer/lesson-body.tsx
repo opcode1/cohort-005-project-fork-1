@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { YouTubePlayer } from "~/components/youtube-player";
-import { LessonNote } from "~/components/lesson-viewer/bookmark-and-note";
 
 export function LessonBody({
   course,
@@ -15,8 +14,6 @@ export function LessonBody({
   watchProgress,
   autoplay,
   toggleAutoplay,
-  canSave,
-  note,
 }: {
   course: { slug: string };
   lesson: {
@@ -33,8 +30,6 @@ export function LessonBody({
   watchProgress: number;
   autoplay: boolean;
   toggleAutoplay: () => void;
-  canSave: boolean;
-  note: { body: string; updatedAt: string } | null;
 }) {
   return (
     <>
@@ -50,9 +45,6 @@ export function LessonBody({
           onToggleAutoplay={toggleAutoplay}
         />
       )}
-
-      {/* The Student's private Note, under the video */}
-      {canSave && <LessonNote note={note} />}
 
       {/* Lesson Content */}
       {contentHtml && (

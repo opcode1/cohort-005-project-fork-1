@@ -11,8 +11,8 @@ import {
   canBookmarkAndNote,
   getNote,
   isBookmarked,
-  MAX_NOTE_LENGTH,
   noteBodySchema,
+  NOTE_TOO_LONG,
   saveNote,
   toggleBookmark,
 } from "~/lib/bookmarks-notes.server";
@@ -62,6 +62,7 @@ import { MarkComplete } from "~/components/lesson-viewer/mark-complete";
 import { LessonHeader } from "~/components/lesson-viewer/lesson-header";
 import { LessonError } from "~/components/lesson-viewer/lesson-error";
 import { LessonBody } from "~/components/lesson-viewer/lesson-body";
+import { LessonNote } from "~/components/lesson-viewer/lesson-note";
 
 const lessonParamsSchema = z.object({
   slug: z.string().min(1),
@@ -381,9 +382,7 @@ export async function action({ params, request }: Route.ActionArgs) {
     if (!parsed.success) {
       return {
         ok: false,
-        error:
-          parsed.errors.body ??
-          `A note can be at most ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`,
+        error: parsed.errors.body ?? NOTE_TOO_LONG,
       };
     }
     return saveNote(db, currentUserId, lessonId, parsed.data.body, new Date());
@@ -530,8 +529,6 @@ export default function LessonViewer({ loaderData }: Route.ComponentProps) {
             watchProgress={watchProgress}
             autoplay={autoplay}
             toggleAutoplay={toggleAutoplay}
-            canSave={canSave}
-            note={note}
           />
 
           {/* Quiz Section */}
@@ -555,6 +552,11 @@ export default function LessonViewer({ loaderData }: Route.ComponentProps) {
               fetcher={fetcher}
             />
           )}
+
+          {/* The Student's private Note sits beside the discussion: both are
+              where they respond to the lesson they just watched. Keyed by
+              lesson so the box resets on navigating to the next one. */}
+          {canSave && <LessonNote key={lesson.id} note={note} />}
 
           {/* Questions & Discussion — confidential to people with access */}
           {canViewContent && (
