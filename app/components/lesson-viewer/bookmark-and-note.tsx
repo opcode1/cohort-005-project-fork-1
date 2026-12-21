@@ -3,6 +3,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Textarea } from "~/components/ui/textarea";
 import { Bookmark, BookmarkCheck, NotebookPen } from "lucide-react";
+import { useId } from "react";
 import { formatRelativeTime } from "~/lib/utils";
 
 export function BookmarkToggle({ bookmarked }: { bookmarked: boolean }) {
@@ -32,13 +33,16 @@ export function LessonNote({
   const fetcher = useFetcher<{ ok: boolean; error?: string }>();
   const isSaving = fetcher.state !== "idle";
   const error = fetcher.data?.error;
+  const headingId = useId();
 
   return (
     <Card className="mb-8">
       <CardContent className="p-6">
         <div className="mb-4 flex items-center gap-2">
           <NotebookPen className="size-5 text-primary" />
-          <h2 className="text-xl font-semibold">Your notes</h2>
+          <h2 id={headingId} className="text-xl font-semibold">
+            Your notes
+          </h2>
         </div>
 
         <fetcher.Form method="post" className="space-y-2">
@@ -48,7 +52,7 @@ export function LessonNote({
             rows={4}
             defaultValue={note?.body ?? ""}
             placeholder="Only you can read this."
-            aria-label="Your notes"
+            aria-labelledby={headingId}
             className="resize-y"
           />
           <div className="flex items-center gap-3">
