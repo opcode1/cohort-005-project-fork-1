@@ -11,8 +11,8 @@ import {
   canBookmarkAndNote,
   getNote,
   isBookmarked,
-  MAX_NOTE_LENGTH,
   noteBodySchema,
+  NOTE_TOO_LONG,
   saveNote,
   toggleBookmark,
 } from "~/lib/bookmarks-notes.server";
@@ -382,9 +382,7 @@ export async function action({ params, request }: Route.ActionArgs) {
     if (!parsed.success) {
       return {
         ok: false,
-        error:
-          parsed.errors.body ??
-          `A note can be at most ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`,
+        error: parsed.errors.body ?? NOTE_TOO_LONG,
       };
     }
     return saveNote(db, currentUserId, lessonId, parsed.data.body, new Date());

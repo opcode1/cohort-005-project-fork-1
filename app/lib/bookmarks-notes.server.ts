@@ -13,6 +13,7 @@ import type { Access } from "~/lib/access.server";
 // Database first, positional parameters (project convention).
 
 export const MAX_NOTE_LENGTH = 2000;
+export const NOTE_TOO_LONG = "A note can be at most 2,000 characters.";
 
 /**
  * A Note body as typed: plain text, trimmed, never rendered as Markdown. An
@@ -21,7 +22,7 @@ export const MAX_NOTE_LENGTH = 2000;
 export const noteBodySchema = z
   .string()
   .trim()
-  .max(MAX_NOTE_LENGTH, "A note can be at most 2,000 characters.");
+  .max(MAX_NOTE_LENGTH, NOTE_TOO_LONG);
 
 export type SaveNoteResult = { ok: true } | { ok: false; error: string };
 
