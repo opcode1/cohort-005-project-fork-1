@@ -60,7 +60,7 @@ export function LessonNote({
             rows={4}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Jot down what you want to remember from this lesson..."
+            placeholder="Only you can read this."
             aria-label="Your notes"
             className="resize-y"
           />
