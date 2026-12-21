@@ -62,7 +62,7 @@ import { MarkComplete } from "~/components/lesson-viewer/mark-complete";
 import { LessonHeader } from "~/components/lesson-viewer/lesson-header";
 import { LessonError } from "~/components/lesson-viewer/lesson-error";
 import { LessonBody } from "~/components/lesson-viewer/lesson-body";
-import { LessonNote } from "~/components/lesson-viewer/bookmark-and-note";
+import { LessonNote } from "~/components/lesson-viewer/lesson-note";
 
 const lessonParamsSchema = z.object({
   slug: z.string().min(1),

@@ -1,7 +1,7 @@
 import { Button } from "~/components/ui/button";
 import { Clock, Github } from "lucide-react";
 import { formatDuration } from "~/lib/utils";
-import { BookmarkToggle } from "~/components/lesson-viewer/bookmark-and-note";
+import { BookmarkToggle } from "~/components/lesson-viewer/bookmark-toggle";
 
 export function LessonHeader({
   lesson,

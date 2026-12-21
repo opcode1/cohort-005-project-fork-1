@@ -2,28 +2,9 @@ import { useFetcher } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Textarea } from "~/components/ui/textarea";
-import { Bookmark, BookmarkCheck, NotebookPen } from "lucide-react";
+import { NotebookPen } from "lucide-react";
 import { useId } from "react";
 import { formatRelativeTime } from "~/lib/utils";
-
-export function BookmarkToggle({ bookmarked }: { bookmarked: boolean }) {
-  const fetcher = useFetcher<{ ok: boolean }>();
-  const isSaving = fetcher.state !== "idle";
-
-  return (
-    <fetcher.Form method="post">
-      <input type="hidden" name="intent" value="toggle-bookmark" />
-      <Button type="submit" variant="outline" size="sm" disabled={isSaving}>
-        {bookmarked ? (
-          <BookmarkCheck className="mr-1.5 size-4" />
-        ) : (
-          <Bookmark className="mr-1.5 size-4" />
-        )}
-        {bookmarked ? "Bookmarked" : "Bookmark"}
-      </Button>
-    </fetcher.Form>
-  );
-}
 
 export function LessonNote({
   note,
