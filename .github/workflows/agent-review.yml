@@ -26,10 +26,12 @@ name: Agent — Review A Pull Request
 #   .sandcastle/agent-workflows/review/review.ts, with its prompt next to it
 #   in prompt.md. The prompt hands it the repo's own code-review skill.
 #
-# IT FIXES WHAT IT CAN
+# IT LEAVES ONLY QUESTIONS
 #   A review that only lists findings hands the work to a human. This one
-#   fixes every finding it can, as commits on the PR's branch, and leaves the
-#   rest as inline comments on their file and line. The workflow pushes the
+#   fixes every finding, and cuts behaviour the ticket did not ask for, as
+#   commits on the PR's branch. What it leaves, as inline comments on their
+#   file and line, are questions: decisions the ticket does not settle. The
+#   workflow pushes the
 #   commits, never forced. If someone pushed to the branch during the run,
 #   GitHub rejects the push, and the commits go to a new branch,
 #   `<pr branch>-<run id>`, opened as a draft PR against the same base. The

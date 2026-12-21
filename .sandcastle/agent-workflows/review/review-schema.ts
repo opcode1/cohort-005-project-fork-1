@@ -1,7 +1,8 @@
 import { z } from "zod/v4";
 
-// The findings the review left unfixed. The workflow posts each one as an
-// inline comment on the pull request, on its file and line.
+// The questions the review leaves for a person, plus any fix that stopped
+// short. The workflow posts each one as an inline comment on the pull
+// request, on its file and line.
 export const reviewSchema = z
   .strictObject({
     comments: z
@@ -22,10 +23,12 @@ export const reviewSchema = z
             .string()
             .min(1)
             .describe(
-              "The finding, in Markdown: the rule or spec line it breaks, and what to do instead."
+              "In Markdown. A question: the decision the ticket leaves open, quoting the spec line, and the options a person can pick from. A fix that stopped short: the finding, and what stopped it."
             ),
         })
       )
-      .describe("One entry per finding you left unfixed. Empty is fine."),
+      .describe(
+        "One entry per question, plus one per fix that stopped short. Empty is fine."
+      ),
   })
   .describe("The review's inline comments.");
