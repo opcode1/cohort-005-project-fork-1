@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NOTE_LENGTH, noteEditorState } from "../index";
+import { noteEditorState } from "../index";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const saved = {
@@ -20,8 +20,6 @@ describe("noteEditorState", () => {
       status: "Only you can see your notes.",
       tone: "muted",
       canSave: false,
-      length: 0,
-      tooLong: false,
     });
   });
 
@@ -62,7 +60,6 @@ describe("noteEditorState", () => {
       draft: `  ${saved.body}\n`,
     });
     expect(state.canSave).toBe(false);
-    expect(state.length).toBe(saved.body.length);
   });
 
   it("does not offer to save whitespace when there is no note", () => {
@@ -76,32 +73,6 @@ describe("noteEditorState", () => {
       tone: "warning",
       canSave: true,
     });
-  });
-
-  it("blocks a note over the limit and says by how much", () => {
-    const one = noteEditorState({
-      ...base,
-      draft: "a".repeat(MAX_NOTE_LENGTH + 1),
-    });
-    expect(one).toMatchObject({
-      status: "1 character over the limit.",
-      tone: "error",
-      canSave: false,
-      tooLong: true,
-    });
-    const many = noteEditorState({
-      ...base,
-      draft: "a".repeat(MAX_NOTE_LENGTH + 1500),
-    });
-    expect(many.status).toBe("1,500 characters over the limit.");
-  });
-
-  it("allows a note exactly at the limit", () => {
-    const state = noteEditorState({
-      ...base,
-      draft: "a".repeat(MAX_NOTE_LENGTH),
-    });
-    expect(state).toMatchObject({ tooLong: false, canSave: true });
   });
 
   it("shows saving while a save is in flight and blocks another", () => {

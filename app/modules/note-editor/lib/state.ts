@@ -10,8 +10,6 @@ export type NoteEditorState = {
   status: string;
   tone: NoteStatusTone;
   canSave: boolean;
-  length: number;
-  tooLong: boolean;
 };
 
 export type NoteEditorInput = {
@@ -31,30 +29,19 @@ export function noteEditorState({
 }: NoteEditorInput): NoteEditorState {
   // The server trims before it stores, so whitespace alone is not a change.
   const trimmed = draft.trim();
-  const length = trimmed.length;
-  const tooLong = length > MAX_NOTE_LENGTH;
   const dirty = trimmed !== (saved?.body ?? "");
-  const canSave = dirty && !tooLong && !saving;
+  const canSave = dirty && !saving;
 
   const result = (status: string, tone: NoteStatusTone): NoteEditorState => ({
     status,
     tone,
     canSave,
-    length,
-    tooLong,
   });
 
   if (saving) return result("Saving…", "muted");
-  if (tooLong) {
-    const over = length - MAX_NOTE_LENGTH;
-    return result(
-      `${over.toLocaleString("en")} ${over === 1 ? "character" : "characters"} over the limit.`,
-      "error"
-    );
-  }
   if (error && dirty) return result(error, "error");
   if (dirty) {
-    return saved && length === 0
+    return saved && trimmed === ""
       ? result("Saving an empty note deletes it.", "warning")
       : result("Unsaved changes", "warning");
   }

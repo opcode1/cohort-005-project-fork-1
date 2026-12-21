@@ -5,11 +5,7 @@ import { Textarea } from "~/components/ui/textarea";
 import { Bookmark, BookmarkCheck, NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { cn } from "~/lib/utils";
-import {
-  MAX_NOTE_LENGTH,
-  noteEditorState,
-  type NoteStatusTone,
-} from "~/modules/note-editor";
+import { noteEditorState, type NoteStatusTone } from "~/modules/note-editor";
 
 export function BookmarkToggle({ bookmarked }: { bookmarked: boolean }) {
   const fetcher = useFetcher<{ ok: boolean }>();
@@ -74,14 +70,6 @@ export function LessonNote({
               className={cn("text-xs", toneClass[state.tone])}
             >
               {state.status}
-            </span>
-            <span
-              className={cn(
-                "ml-auto text-xs",
-                state.tooLong ? "text-destructive" : "text-muted-foreground"
-              )}
-            >
-              {state.length} / {MAX_NOTE_LENGTH}
             </span>
           </div>
         </fetcher.Form>
