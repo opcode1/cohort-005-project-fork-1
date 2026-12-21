@@ -22,7 +22,7 @@ export function LessonNote({
         <div className="mb-4 flex items-center gap-2">
           <NotebookPen className="size-5 text-primary" />
           <h2 id={headingId} className="text-xl font-semibold">
-            Your notes
+            Your private notes
           </h2>
         </div>
 
