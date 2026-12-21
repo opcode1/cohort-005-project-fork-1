@@ -6,6 +6,10 @@
 // Every function takes the database first, so tests can hand in an in-memory
 // one. Uses positional parameters (project convention).
 
+// This file is the Refunds entry point in all but location: it predates
+// app/modules. Moving it there as an index.server.ts lifts this exemption.
+/* oxlint-disable exports/no-re-export */
+
 export {
   getSeatAvailability,
   type PurchaseKind,

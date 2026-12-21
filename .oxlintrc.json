@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "jsPlugins": ["./lint-rules/sql.js"],
+  "jsPlugins": ["./lint-rules/sql.js", "./lint-rules/exports.js"],
   "ignorePatterns": [
     "drizzle/meta/**",
     ".agents/skills/**",
@@ -9,5 +9,11 @@
   "rules": {
     "no-unused-vars": ["warn", { "ignoreRestSiblings": true }],
     "sql/no-dynamic-raw": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["app/**"],
+      "rules": { "exports/no-re-export": "error" }
+    }
+  ]
 }
