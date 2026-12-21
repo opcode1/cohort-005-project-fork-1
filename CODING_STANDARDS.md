@@ -69,6 +69,21 @@ A function that calls `Date.now()` cannot be tested at a fixed moment. Take
 the time as an argument. The refund window tests failed every night at
 midnight until we did this.
 
+When a helper you need reads the clock itself, give it a required `now`
+parameter and pass the time in from its callers. A second copy that takes
+`now` leaves two formatters to drift apart: a note card once copied
+`formatRelativeTime` line for line, beside a discussion that kept the
+original.
+
+## Fill a form field from loader data with `defaultValue`
+
+A field that shows saved data is uncontrolled: `defaultValue`, with a `key`
+that changes when the saved value does (`key={note?.updatedAt}`), so new
+data replaces it. `useState(note.body)` reads the data once, on mount, and
+keeps its stale copy when the loader revalidates. A note box built that way
+showed the old text after a save from another tab, marked as unsaved
+changes.
+
 ## A comment explains why
 
 Name and extract until a comment is unnecessary. A comment earns its place
