@@ -2,7 +2,7 @@ import { useFetcher } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Textarea } from "~/components/ui/textarea";
-import { Bookmark, BookmarkCheck, Lock, NotebookPen } from "lucide-react";
+import { Bookmark, BookmarkCheck, NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { cn } from "~/lib/utils";
 import {
@@ -51,10 +51,6 @@ export function LessonNote({
         <div className="mb-4 flex items-center gap-2">
           <NotebookPen className="size-5 text-primary" />
           <h2 className="text-xl font-semibold">Your notes</h2>
-          <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-            <Lock className="size-3" />
-            Private
-          </span>
         </div>
 
         <fetcher.Form method="post" className="space-y-2">
