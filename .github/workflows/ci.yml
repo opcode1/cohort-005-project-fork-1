@@ -1,0 +1,31 @@
+name: CI
+
+# Runs `npm run check` (format, oxlint, typecheck, boundaries, tests) on every
+# pull request and every push to main. The git hooks cover a person's own
+# commits and pushes; the factory's workflows push with hooks off, so this
+# is the one check every change goes through.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run's result moot.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
