@@ -3,7 +3,6 @@ import { z } from "zod";
 import { bookmarks, courses, lessons, modules, notes } from "~/db/schema";
 import type { Db } from "~/db/types";
 import type { Access } from "~/lib/access.server";
-import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 
 // ─── Bookmarks and Notes ───
 // What a Student attaches to a Lesson for themselves. See GLOSSARY.md: a Note
@@ -13,6 +12,8 @@ import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 //
 // Database first, positional parameters (project convention).
 
+export const MAX_NOTE_LENGTH = 2000;
+
 /**
  * A Note body as typed: plain text, trimmed, never rendered as Markdown. An
  * empty body means "no Note".
@@ -20,10 +21,7 @@ import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 export const noteBodySchema = z
   .string()
   .trim()
-  .max(
-    MAX_NOTE_LENGTH,
-    `A note can be at most ${MAX_NOTE_LENGTH.toLocaleString("en")} characters.`
-  );
+  .max(MAX_NOTE_LENGTH, "A note can be at most 2,000 characters.");
 
 export type SaveNoteResult = { ok: true } | { ok: false; error: string };
 

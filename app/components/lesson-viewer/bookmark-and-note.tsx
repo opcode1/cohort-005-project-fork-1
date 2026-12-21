@@ -3,9 +3,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Textarea } from "~/components/ui/textarea";
 import { Bookmark, BookmarkCheck, NotebookPen } from "lucide-react";
-import { useState } from "react";
-import { cn } from "~/lib/utils";
-import { noteEditorState, type NoteStatusTone } from "~/modules/note-editor";
+import { formatRelativeTime } from "~/lib/utils";
 
 export function BookmarkToggle({ bookmarked }: { bookmarked: boolean }) {
   const fetcher = useFetcher<{ ok: boolean }>();
@@ -32,14 +30,8 @@ export function LessonNote({
   note: { body: string; updatedAt: string } | null;
 }) {
   const fetcher = useFetcher<{ ok: boolean; error?: string }>();
-  const [draft, setDraft] = useState(note?.body ?? "");
-  const state = noteEditorState({
-    saved: note,
-    draft,
-    saving: fetcher.state !== "idle",
-    error: fetcher.data?.error,
-    now: Date.now(),
-  });
+  const isSaving = fetcher.state !== "idle";
+  const error = fetcher.data?.error;
 
   return (
     <Card className="mb-8">
@@ -54,32 +46,31 @@ export function LessonNote({
           <Textarea
             name="body"
             rows={4}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            defaultValue={note?.body ?? ""}
             placeholder="Only you can read this."
             aria-label="Your notes"
             className="resize-y"
           />
           <div className="flex items-center gap-3">
-            <Button type="submit" size="sm" disabled={!state.canSave}>
-              Save note
+            <Button type="submit" size="sm" disabled={isSaving}>
+              {isSaving ? "Saving..." : "Save note"}
             </Button>
-            <span
-              suppressHydrationWarning
-              role="status"
-              className={cn("text-xs", toneClass[state.tone])}
-            >
-              {state.status}
-            </span>
+            {error ? (
+              <span className="text-xs text-destructive">{error}</span>
+            ) : (
+              note && (
+                <span
+                  suppressHydrationWarning
+                  className="text-xs text-muted-foreground"
+                >
+                  Last edited {formatRelativeTime(note.updatedAt)}. Clear the
+                  box and save to delete it.
+                </span>
+              )
+            )}
           </div>
         </fetcher.Form>
       </CardContent>
     </Card>
   );
 }
-
-const toneClass: Record<NoteStatusTone, string> = {
-  muted: "text-muted-foreground",
-  warning: "text-amber-600 dark:text-amber-500",
-  error: "text-destructive",
-};

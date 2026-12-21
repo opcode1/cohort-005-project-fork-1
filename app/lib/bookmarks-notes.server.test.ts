@@ -9,10 +9,10 @@ import {
   isBookmarked,
   listBookmarks,
   listNotes,
+  MAX_NOTE_LENGTH,
   saveNote,
   toggleBookmark,
 } from "./bookmarks-notes.server";
-import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 
 type TestDb = ReturnType<typeof createTestDb>;
 

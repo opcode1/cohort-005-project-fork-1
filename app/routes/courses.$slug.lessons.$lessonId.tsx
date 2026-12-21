@@ -11,11 +11,11 @@ import {
   canBookmarkAndNote,
   getNote,
   isBookmarked,
+  MAX_NOTE_LENGTH,
   noteBodySchema,
   saveNote,
   toggleBookmark,
 } from "~/lib/bookmarks-notes.server";
-import { MAX_NOTE_LENGTH } from "~/modules/note-editor";
 import { renderMarkdown } from "~/lib/markdown.server";
 import { data, isRouteErrorResponse } from "react-router";
 import { z } from "zod";
@@ -557,7 +557,7 @@ export default function LessonViewer({ loaderData }: Route.ComponentProps) {
 
           {/* The Student's private Note sits beside the discussion: both are
               where they respond to the lesson they just watched. Keyed by
-              lesson so the draft resets on navigating to the next one. */}
+              lesson so the box resets on navigating to the next one. */}
           {canSave && <LessonNote key={lesson.id} note={note} />}
 
           {/* Questions & Discussion — confidential to people with access */}
