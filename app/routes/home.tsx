@@ -225,12 +225,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
           <Link
             to="/"
             className="flex items-center gap-2 text-xl font-bold tracking-tight"
           >
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <span className="hidden size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:flex">
               <GraduationCap className="size-4" />
             </span>
             Cadence
