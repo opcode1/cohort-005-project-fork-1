@@ -345,7 +345,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 to={`/courses/${course.slug}`}
                 className="group"
               >
-                <Card className="h-full overflow-hidden pt-0 transition-all group-hover:-translate-y-1 group-hover:shadow-lg">
+                <Card className="h-full overflow-hidden pt-0 transition-shadow group-hover:shadow-md">
                   <CourseImage
                     src={course.coverImageUrl}
                     alt={course.title}
