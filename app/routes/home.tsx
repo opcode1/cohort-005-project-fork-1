@@ -134,6 +134,15 @@ const HERO_CARD_POSITIONS = [
   "bottom-0 left-12 z-10 -rotate-1",
 ];
 
+function LessonCount({ count }: { count: number }) {
+  return (
+    <span className="flex items-center gap-1">
+      <BookOpen className="size-3" />
+      {count} {count === 1 ? "lesson" : "lessons"}
+    </span>
+  );
+}
+
 export function meta() {
   return [
     { title: "Cadence — Learn at your own pace" },
@@ -317,9 +326,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       <p className="mt-1 font-semibold leading-snug">
                         {course.title}
                       </p>
-                      <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                        <BookOpen className="size-3" />
-                        {course.lessonCount} lessons
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        <LessonCount count={course.lessonCount} />
                       </p>
                     </div>
                   </div>
@@ -379,10 +387,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       <User className="size-3" />
                       {course.instructorName ?? "Instructor"}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <BookOpen className="size-3" />
-                      {course.lessonCount} lessons
-                    </span>
+                    <LessonCount count={course.lessonCount} />
                   </CardFooter>
                 </Card>
               </Link>
