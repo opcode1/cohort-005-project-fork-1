@@ -277,7 +277,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <section className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-40 right-[-10%] size-[36rem] rounded-full bg-gradient-to-br from-violet-500/25 via-sky-400/20 to-emerald-400/20 blur-3xl"
+          className="pointer-events-none absolute -top-40 right-[-10%] size-[36rem] rounded-full bg-gradient-to-br from-brand-from/25 via-brand-via/20 to-brand-to/20 blur-3xl"
         />
         <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-6 pt-20 pb-24 lg:grid-cols-[1.1fr_1fr] lg:pt-28">
           <div>
@@ -288,7 +288,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <h1 className="mt-6 text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
               Learn to code,
               <br />
-              <span className="bg-gradient-to-r from-violet-600 via-sky-500 to-emerald-500 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-brand-from via-brand-via to-brand-to bg-clip-text text-transparent">
                 at your own pace
               </span>
             </h1>
