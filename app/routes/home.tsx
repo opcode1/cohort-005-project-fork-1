@@ -352,9 +352,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     className="aspect-video w-full object-cover"
                   />
                   <CardHeader>
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {course.categoryName}
-                    </p>
                     <h3 className="font-semibold leading-snug group-hover:text-primary">
                       {course.title}
                     </h3>
