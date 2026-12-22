@@ -41,10 +41,19 @@ const comments = found.filter(({ path: file, line }) => {
   return false;
 });
 
+// A question carries a hidden marker. agent-revise.yml finds the questions
+// by it, and runs once every open one has an answer.
+const QUESTION_MARKER = "<!-- factory:question -->";
+
 // The request body for POST /repos/{owner}/{repo}/pulls/{n}/reviews.
 writeJson("review-comments.json", {
   commit_id: git("rev-parse", "HEAD").trim(),
   event: "COMMENT",
   body: "The findings this review left for you, on their lines. The verdict is in its own comment.",
-  comments: comments.map((comment) => ({ ...comment, side: "RIGHT" })),
+  comments: comments.map(({ kind, path: file, line, body }) => ({
+    path: file,
+    line,
+    side: "RIGHT",
+    body: kind === "question" ? `${body}\n\n${QUESTION_MARKER}` : body,
+  })),
 });

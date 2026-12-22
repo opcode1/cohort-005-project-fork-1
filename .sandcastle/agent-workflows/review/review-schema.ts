@@ -12,6 +12,11 @@ export const reviewSchema = z
             .string()
             .min(1)
             .describe("The file, relative to the repository root."),
+          kind: z
+            .enum(["question", "stopped-short"])
+            .describe(
+              "question: a decision the ticket leaves open. stopped-short: a fix you could not finish."
+            ),
           line: z
             .number()
             .int()

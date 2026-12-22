@@ -41,6 +41,11 @@ name: Agent — Review A Pull Request
 #   original PR gets the `agent:blocked` label, because a person has to pick
 #   which to keep.
 #
+#   Its fixes and cuts change what the PR ships, so it also replaces the PR's
+#   description with one that matches. Each question carries a hidden
+#   `<!-- factory:question -->`: once every one has an answer,
+#   agent-revise.yml carries the answers out.
+#
 # HOW IT ENDS: THE PR GOES READY
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the last
@@ -250,6 +255,36 @@ jobs:
             --body-file /tmp/review-fallback.md)"
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Refresh the description
+        # The review's fixes and cuts change what the PR ships, so its new
+        # description replaces the implementer's. The `Closes #` line comes
+        # from the old one, so the ticket still closes on merge. Only the
+        # screenshots the description references are attached: `--attach`
+        # appends any other to the body.
+        if: steps.push.outputs.fallback != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          body=/tmp/pr-description.md
+          if [ ! -s "$body" ]; then
+            echo "The review wrote no description. The old one stays."
+            exit 0
+          fi
+          closes="$(grep -m1 -iE '^(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md || true)"
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "${closes:+$closes }Reviewed by [this run](${RUN_URL})."
+          } >> "$body"
+          shopt -s nullglob
+          attach=()
+          for png in /tmp/evidence/*.png; do
+            if grep -qF "$png" "$body"; then attach+=(--attach "$png"); fi
+          done
+          gh pr edit "$PR_NUMBER" --body-file "$body" "${attach[@]}"
 
       - name: Post the verdict on the pull request
         if: always()

@@ -64,5 +64,14 @@ that finding goes inline with what stopped it.
 Reference each screenshot by its absolute path, e.g.
 `![after](/tmp/evidence/after.png)`. The workflow uploads them.
 
+## 5. Describe the pull request
+
+Your fixes and cuts change what the PR ships, so its description is now
+stale. Write a new one to /tmp/pr-description.md in the voice of the `pr`
+skill, from `git diff origin/{{BASE_REF}}...HEAD` and the ticket: what the
+ticket asked for, what ships now, and what was left out, cuts included.
+Describe the code as it is, not how it got there. Reference your screenshots
+the same way. Leave out the `Closes #` line: the workflow keeps it.
+
 The questions, plus any fix that stopped short, become inline comments on
 their file and line. You will be asked for them as structured output.
