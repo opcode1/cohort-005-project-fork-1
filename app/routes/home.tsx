@@ -282,7 +282,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-6 pt-20 pb-24 lg:grid-cols-[1.1fr_1fr] lg:pt-28">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
-              <Sparkles className="size-3.5 text-violet-500" />
+              <Sparkles className="size-3.5 text-primary" />
               {totalCourses} courses across {totalCategories} categories
             </span>
             <h1 className="mt-6 text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
@@ -342,7 +342,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <section className="mx-auto max-w-6xl px-6 py-24">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Start here
               </p>
               <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
