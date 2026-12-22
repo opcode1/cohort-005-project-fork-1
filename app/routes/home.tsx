@@ -12,17 +12,26 @@ import { CourseStatus } from "~/db/schema";
 import {
   BookOpen,
   GraduationCap,
-  Users,
   ArrowRight,
   User,
   Moon,
   Sun,
+  Sparkles,
 } from "lucide-react";
 import { CourseImage } from "~/components/course-image";
 import { DevUI } from "~/components/dev-ui";
 import { identity } from "~/lib/identity.server";
 import { getCountryTierInfo, COUNTRIES } from "~/lib/ppp";
-import { eq, like, and, or, sql } from "drizzle-orm";
+import {
+  eq,
+  like,
+  and,
+  or,
+  sql,
+  count,
+  countDistinct,
+  inArray,
+} from "drizzle-orm";
 import { db } from "~/db";
 import { courses, categories, users, modules, lessons } from "~/db/schema";
 
@@ -32,10 +41,6 @@ function getAllUsers() {
 
 function getUserById(id: number) {
   return db.select().from(users).where(eq(users.id, id)).get();
-}
-
-function getAllCategories() {
-  return db.select().from(categories).orderBy(categories.name).all();
 }
 
 function buildCourseQuery(
@@ -99,22 +104,43 @@ function buildCourseQuery(
   return sorted.limit(limit).offset(offset).all();
 }
 
-function getLessonCountForCourse(courseId: number) {
-  const courseModules = db
-    .select({ id: modules.id })
+function getLessonCountsByCourse(courseIds: number[]) {
+  const rows = db
+    .select({ courseId: modules.courseId, count: count(lessons.id) })
     .from(modules)
-    .where(eq(modules.courseId, courseId))
+    .innerJoin(lessons, eq(lessons.moduleId, modules.id))
+    .where(inArray(modules.courseId, courseIds))
+    .groupBy(modules.courseId)
     .all();
+  return new Map(rows.map((row) => [row.courseId, row.count]));
+}
 
-  if (courseModules.length === 0) return 0;
+function getPublishedCatalogueSize() {
+  return (
+    db
+      .select({
+        courses: count(),
+        categories: countDistinct(courses.categoryId),
+      })
+      .from(courses)
+      .where(eq(courses.status, CourseStatus.Published))
+      .get() ?? { courses: 0, categories: 0 }
+  );
+}
 
-  const count = db
-    .select({ count: sql<number>`count(*)` })
-    .from(lessons)
-    .where(or(...courseModules.map((m) => eq(lessons.moduleId, m.id)))!)
-    .get();
+const HERO_CARD_POSITIONS = [
+  "top-0 left-0 z-30 -rotate-3",
+  "top-36 right-0 z-20 rotate-3",
+  "bottom-0 left-12 z-10 -rotate-1",
+];
 
-  return count?.count ?? 0;
+function LessonCount({ count }: { count: number }) {
+  return (
+    <span className="flex items-center gap-1">
+      <BookOpen className="size-3" />
+      {count} {count === 1 ? "lesson" : "lessons"}
+    </span>
+  );
 }
 
 export function meta() {
@@ -129,19 +155,22 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const courses = buildCourseQuery(
+  const featuredCourses = buildCourseQuery(
     null,
     null,
     CourseStatus.Published,
     "newest",
-    50,
+    HERO_CARD_POSITIONS.length,
     0
   );
-  const featured = courses.slice(0, 3).map((course) => ({
+  const lessonCounts = getLessonCountsByCourse(
+    featuredCourses.map((course) => course.id)
+  );
+  const featured = featuredCourses.map((course) => ({
     ...course,
-    lessonCount: getLessonCountForCourse(course.id),
+    lessonCount: lessonCounts.get(course.id) ?? 0,
   }));
-  const categories = getAllCategories();
+  const catalogueSize = getPublishedCatalogueSize();
   const users = getAllUsers();
   const currentUserId = await identity.currentUserId(request);
   const currentUser = currentUserId ? getUserById(currentUserId) : null;
@@ -150,8 +179,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     featuredCourses: featured,
-    totalCourses: courses.length,
-    totalCategories: categories.length,
+    totalCourses: catalogueSize.courses,
+    totalCategories: catalogueSize.categories,
     // The DevUI's user switch lists everyone, so only send it with dev tools.
     devTools: identity.devTools,
     users: identity.devTools
@@ -196,11 +225,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link to="/" className="text-xl font-bold tracking-tight">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-xl font-bold tracking-tight"
+          >
+            <span className="hidden size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:flex">
+              <GraduationCap className="size-4" />
+            </span>
             Cadence
           </Link>
-          <nav className="flex items-center gap-6">
+          <nav className="flex items-center gap-3 sm:gap-6">
             <Link
               to="/courses"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -226,7 +261,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <>
                 <Link
                   to="/login"
-                  className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Log In
                 </Link>
@@ -239,59 +274,78 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-6 py-24 text-center">
-        <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
-          Learn to code,
-          <br />
-          <span className="text-muted-foreground">at your own pace</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          Structured courses built by experienced instructors. Track your
-          progress, take quizzes, and build real-world skills.
-        </p>
-        <div className="mt-10 flex items-center justify-center gap-4">
-          <Button asChild size="lg">
-            <Link to="/courses">
-              Browse Courses
-              <ArrowRight className="ml-2 size-4" />
-            </Link>
-          </Button>
-        </div>
-      </section>
-
-      <section className="border-y border-border bg-muted/50 py-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 sm:grid-cols-3">
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10">
-              <BookOpen className="size-6 text-primary" />
-            </div>
-            <p className="text-2xl font-bold">{totalCourses}</p>
-            <p className="text-sm text-muted-foreground">Available Courses</p>
-          </div>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10">
-              <GraduationCap className="size-6 text-primary" />
-            </div>
-            <p className="text-2xl font-bold">{totalCategories}</p>
-            <p className="text-sm text-muted-foreground">Categories</p>
-          </div>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10">
-              <Users className="size-6 text-primary" />
-            </div>
-            <p className="text-2xl font-bold">Self-paced</p>
-            <p className="text-sm text-muted-foreground">
-              Learn on your schedule
+      <section className="relative overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-40 right-[-10%] size-[36rem] rounded-full bg-gradient-to-br from-brand-from/25 via-brand-via/20 to-brand-to/20 blur-3xl"
+        />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-6 pt-20 pb-24 lg:grid-cols-[1.1fr_1fr] lg:pt-28">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+              <Sparkles className="size-3.5 text-primary" />
+              {totalCourses} courses across {totalCategories} categories
+            </span>
+            <h1 className="mt-6 text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
+              Learn to code,
+              <br />
+              <span className="bg-gradient-to-r from-brand-from via-brand-via to-brand-to bg-clip-text text-transparent">
+                at your own pace
+              </span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg text-muted-foreground">
+              Structured courses built by experienced instructors. Track your
+              progress, take quizzes, and build real-world skills.
             </p>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
+              <Button asChild size="lg">
+                <Link to="/courses">
+                  Browse Courses
+                  <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+            </div>
           </div>
+
+          {featuredCourses.length > 0 && (
+            <div className="relative hidden lg:block" aria-hidden>
+              <div className="relative mx-auto h-[34rem] w-full max-w-md">
+                {featuredCourses.map((course, index) => (
+                  <div
+                    key={course.id}
+                    className={`absolute w-72 overflow-hidden rounded-2xl border border-border bg-card shadow-xl ${HERO_CARD_POSITIONS[index]}`}
+                  >
+                    <CourseImage
+                      src={course.coverImageUrl}
+                      alt=""
+                      className="aspect-video w-full object-cover"
+                    />
+                    <div className="p-4">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {course.categoryName}
+                      </p>
+                      <p className="mt-1 font-semibold leading-snug">
+                        {course.title}
+                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        <LessonCount count={course.lessonCount} />
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {featuredCourses.length > 0 && (
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="mb-10 flex items-end justify-between">
+        <section className="mx-auto max-w-6xl px-6 py-24">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-3xl font-bold tracking-tight">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Start here
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
                 Featured Courses
               </h2>
               <p className="mt-2 text-muted-foreground">
@@ -333,10 +387,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       <User className="size-3" />
                       {course.instructorName ?? "Instructor"}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <BookOpen className="size-3" />
-                      {course.lessonCount} lessons
-                    </span>
+                    <LessonCount count={course.lessonCount} />
                   </CardFooter>
                 </Card>
               </Link>
@@ -345,9 +396,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
       )}
 
-      <footer className="border-t border-border py-8">
-        <div className="mx-auto max-w-6xl px-6 text-center text-sm text-muted-foreground">
-          Cadence
+      <footer className="border-t border-border py-12">
+        <div className="mx-auto max-w-6xl px-6">
+          <p className="font-bold tracking-tight">Cadence</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Learn to code, at your own pace.
+          </p>
         </div>
       </footer>
 
