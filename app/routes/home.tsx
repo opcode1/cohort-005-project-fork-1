@@ -22,7 +22,6 @@ import { CourseImage } from "~/components/course-image";
 import { DevUI } from "~/components/dev-ui";
 import { identity } from "~/lib/identity.server";
 import { getCountryTierInfo, COUNTRIES } from "~/lib/ppp";
-import { REFUND_WINDOW_DAYS } from "~/lib/refund-rules";
 import { eq, like, and, or, sql } from "drizzle-orm";
 import { db } from "~/db";
 import { courses, categories, users, modules, lessons } from "~/db/schema";
@@ -377,48 +376,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </section>
       )}
-
-      <section className="mx-auto max-w-6xl px-6 pb-24">
-        <div className="relative overflow-hidden rounded-3xl bg-zinc-950 px-8 py-14 text-white ring-white/10 sm:px-14 dark:ring-1">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-gradient-to-br from-violet-500/40 via-sky-400/30 to-emerald-400/30 blur-3xl"
-          />
-          <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-xl">
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Your next skill is one lesson away.
-              </h2>
-              <p className="mt-4 text-zinc-300">
-                Pick a course, learn on your schedule, and if it isn't right for
-                you, ask for a refund within {REFUND_WINDOW_DAYS} days.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                asChild
-                size="lg"
-                className="bg-white text-zinc-950 hover:bg-zinc-200"
-              >
-                <Link to="/courses">
-                  Browse Courses
-                  <ArrowRight className="ml-2 size-4" />
-                </Link>
-              </Button>
-              {!currentUser && (
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                >
-                  <Link to="/signup">Sign Up</Link>
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
 
       <footer className="border-t border-border py-12">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 sm:flex-row sm:items-center sm:justify-between">
