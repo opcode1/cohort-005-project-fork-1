@@ -333,7 +333,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <Button asChild variant="outline">
               <Link to="/courses">
-                View all {totalCourses} courses
+                View all
                 <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
