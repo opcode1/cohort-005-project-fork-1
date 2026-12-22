@@ -1,0 +1,314 @@
+name: Agent — Apply The Answers
+
+# The fourth workflow in the software factory. It runs after the review.
+#
+# WHAT TRIGGERS IT
+#   A reply to one of the review's questions. The review marks each question
+#   it posts with a hidden `<!-- factory:question -->`. Every reply starts
+#   this workflow, and its first job, `gate`, runs no agent: it reads the PR's
+#   open question threads and goes on only when every one of them has an
+#   answer. So the agent runs once, after your last answer, not once per
+#   reply. To retry a run that failed, put the `agent:revise` label on the PR.
+#
+# WHOSE ANSWERS COUNT
+#   Only replies from people with write access (OWNER, MEMBER,
+#   COLLABORATOR) count as answers. This repo is public, so anyone can reply
+#   to a review comment, and an answer here steers an agent that pushes. The
+#   factory's own replies carry `<!-- factory:status -->` and are skipped,
+#   so the replies this workflow posts can never start it again.
+#
+# WHAT IT DOES
+#   The agent carries out each answer as a commit on the PR's branch, through
+#   the pre-commit hook, and writes a new description of the PR as it now
+#   stands. The workflow pushes the commits (never forced), replaces the
+#   description, keeping its `Closes #` line, and replies under each
+#   question with what was done, then resolves its thread. CI runs on the
+#   push. The merge is still yours.
+#
+# WHY IT DOES NOT HAND BACK TO THE REVIEW
+#   The review sees the diff, the standards and the ticket, never your
+#   answers. Run again, it would cut what you just asked for when the ticket
+#   did not ask for it. Your answers are the last word on this PR.
+#
+# WHAT IT NEEDS
+#   The same secrets as the review: CLAUDE_CODE_OAUTH_TOKEN and FACTORY_PAT.
+#   A label the PAT applies starts workflows; GITHUB_TOKEN only checks out.
+#   The `agent:revise` label, for retries. Create it once:
+#     gh label create "agent:revise" --color 5319E7 \
+#       --description "Apply the answers to the review's questions"
+
+on:
+  pull_request_review_comment:
+    types: [created]
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read # the checkout
+
+# One revise per PR, never cancelled. Only a reply that could be an answer,
+# or the `agent:revise` label, joins the group: every other event gets a
+# throwaway group of its own, so it can never bump a queued run.
+concurrency:
+  group: ${{ (github.event.label.name == 'agent:revise' || (github.event.comment.in_reply_to_id && !contains(github.event.comment.body, '<!-- factory:'))) && format('agent-revise-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }}
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+
+jobs:
+  gate:
+    # Same-repo PRs only, and only a reply from someone with write access
+    # that the factory did not post, or the retry label.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        github.event.label.name == 'agent:revise' ||
+        (
+          github.event_name == 'pull_request_review_comment' &&
+          github.event.comment.in_reply_to_id &&
+          contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+          !contains(github.event.comment.body, '<!-- factory:')
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.questions.outputs.ready }}
+      questions: ${{ steps.questions.outputs.questions }}
+    steps:
+      - name: Find the questions and their answers
+        id: questions
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" \
+            -F number="$PR_NUMBER" -f query='
+            query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $number) {
+                  reviewThreads(first: 100) {
+                    nodes {
+                      id isResolved path line originalLine
+                      comments(first: 50) {
+                        nodes { databaseId body authorAssociation }
+                      }
+                    }
+                  }
+                }
+              }
+            }' > /tmp/threads.json
+
+          # An open question: an unresolved thread whose first comment carries
+          # the review's marker. Its answers: later comments from people with
+          # write access that the factory did not post.
+          jq -c '[.data.repository.pullRequest.reviewThreads.nodes[]
+            | select(.isResolved | not)
+            | select(.comments.nodes[0].body | contains("<!-- factory:question -->"))
+            | {
+                thread: .id, root: .comments.nodes[0].databaseId, path,
+                line: (.line // .originalLine),
+                question: (.comments.nodes[0].body
+                  | sub("\\s*<!-- factory:question -->\\s*$"; "")),
+                answers: [.comments.nodes[1:][]
+                  | select(.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                  | select(.body | contains("<!-- factory:") | not)
+                  | .body]
+              }]' /tmp/threads.json > /tmp/questions.json
+
+          total=$(jq 'length' /tmp/questions.json)
+          open=$(jq '[.[] | select(.answers | length == 0)] | length' /tmp/questions.json)
+          if [ "$total" -eq 0 ]; then
+            echo "No open questions on #$PR_NUMBER. Nothing to apply."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "$open" -gt 0 ]; then
+            echo "$open of $total open questions still have no answer. Waiting for the rest."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "All $total open questions are answered."
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            printf 'questions=%s\n' "$(cat /tmp/questions.json)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Take the retry label off
+        if: github.event.label.name == 'agent:revise'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:revise" || true
+
+  revise:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Transition labels
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          gh label create "agent:revise" --color 5319E7 \
+            --description "Apply the answers to the review's questions" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Collect the ticket, the answers and the description
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          QUESTIONS: ${{ needs.gate.outputs.questions }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$QUESTIONS" > "$RUNNER_TEMP/questions.json"
+          jq -r 'to_entries[] |
+            "## Question \(.key + 1), on `\(.value.path):\(.value.line // "?")`\n\n"
+            + .value.question + "\n\n### Answer\n\n"
+            + (.value.answers | join("\n\n")) + "\n"' \
+            "$RUNNER_TEMP/questions.json" > /tmp/answers.md
+          cat /tmp/answers.md
+
+          gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-current.md
+          issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-current.md \
+            | head -n1 | grep -oE '[0-9]+' || true)
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json number,title,body \
+              --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+              > /tmp/ticket.md
+          else
+            echo "No ticket: this PR does not say which issue it closes." > /tmp/ticket.md
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Migrate and seed the database
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Open the branch
+        run: |
+          set -euo pipefail
+          git config user.name "agent-factory[bot]"
+          git config user.email "agent-factory[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
+            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+            exit 1
+          fi
+
+      - name: Apply the answers
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: npx tsx .sandcastle/agent-workflows/revise/revise.ts
+
+      - name: Push the commits
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::warning::The agent left uncommitted changes. Only its commits are pushed."
+            git status --short
+          fi
+          if [ "$(git rev-parse HEAD)" = "$HEAD_SHA" ]; then
+            echo "No commits: every answer kept things as they were."
+            exit 0
+          fi
+          git log --oneline "$HEAD_SHA..HEAD"
+          # Not forced. If the branch moved during the run, this is rejected
+          # and the run fails, so no reply claims a commit the PR lacks.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
+
+      - name: Refresh the description
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          body=/tmp/pr-description.md
+          if [ ! -s "$body" ]; then
+            echo "::warning::The agent wrote no description. The old one stays."
+            exit 0
+          fi
+          closes="$(grep -m1 -iE '^(closes|fixes|resolves) #[0-9]+' /tmp/pr-current.md || true)"
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "${closes:+$closes }Revised to your answers by [this run](${RUN_URL})."
+          } >> "$body"
+          # Only the screenshots the description references: `--attach`
+          # appends any other to the body.
+          shopt -s nullglob
+          attach=()
+          for png in /tmp/evidence/*.png; do
+            if grep -qF "$png" "$body"; then attach+=(--attach "$png"); fi
+          done
+          gh pr edit "$PR_NUMBER" --body-file "$body" "${attach[@]}"
+
+      - name: Reply under each question and resolve it
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          questions="$RUNNER_TEMP/questions.json"
+          jq -c '.replies[]' "$RUNNER_TEMP/revise-replies.json" | while read -r reply; do
+            n=$(jq '.question' <<<"$reply")
+            question=$(jq -c --argjson n "$n" '.[$n - 1] // empty' "$questions")
+            if [ -z "$question" ]; then
+              echo "::warning::A reply names question $n, which is not in the list."
+              continue
+            fi
+            # The marker keeps this reply from counting as an answer, and
+            # from starting this workflow again.
+            body="$(jq -r '.body' <<<"$reply")"$'\n\n<!-- factory:status -->'
+            gh api --method POST \
+              "repos/$GH_REPO/pulls/$PR_NUMBER/comments/$(jq '.root' <<<"$question")/replies" \
+              -f body="$body" --silent
+            gh api graphql -f id="$(jq -r '.thread' <<<"$question")" -f query='
+              mutation($id: ID!) {
+                resolveReviewThread(input: { threadId: $id }) { thread { isResolved } }
+              }' --silent
+          done
+
+      - name: Mark blocked on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          gh pr comment "$PR_NUMBER" --body \
+            "Applying your answers failed — [logs](${RUN_URL}). Put \`agent:revise\` on this PR to retry. <!-- factory:status -->"
+
+      - name: Always remove in-progress
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
