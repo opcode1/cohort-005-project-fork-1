@@ -327,15 +327,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <ArrowRight className="ml-2 size-4" />
                 </Link>
               </Button>
-              {currentUser ? (
-                <Button asChild size="lg" variant="outline">
-                  <Link to="/dashboard">Go to your dashboard</Link>
-                </Button>
-              ) : (
-                <Button asChild size="lg" variant="outline">
-                  <Link to="/signup">Create a free account</Link>
-                </Button>
-              )}
             </div>
             <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
               {[
