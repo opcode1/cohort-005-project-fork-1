@@ -22,7 +22,16 @@ import { CourseImage } from "~/components/course-image";
 import { DevUI } from "~/components/dev-ui";
 import { identity } from "~/lib/identity.server";
 import { getCountryTierInfo, COUNTRIES } from "~/lib/ppp";
-import { eq, like, and, or, sql } from "drizzle-orm";
+import {
+  eq,
+  like,
+  and,
+  or,
+  sql,
+  count,
+  countDistinct,
+  inArray,
+} from "drizzle-orm";
 import { db } from "~/db";
 import { courses, categories, users, modules, lessons } from "~/db/schema";
 
@@ -32,10 +41,6 @@ function getAllUsers() {
 
 function getUserById(id: number) {
   return db.select().from(users).where(eq(users.id, id)).get();
-}
-
-function getAllCategories() {
-  return db.select().from(categories).orderBy(categories.name).all();
 }
 
 function buildCourseQuery(
@@ -99,22 +104,28 @@ function buildCourseQuery(
   return sorted.limit(limit).offset(offset).all();
 }
 
-function getLessonCountForCourse(courseId: number) {
-  const courseModules = db
-    .select({ id: modules.id })
+function getLessonCountsByCourse(courseIds: number[]) {
+  const rows = db
+    .select({ courseId: modules.courseId, count: count(lessons.id) })
     .from(modules)
-    .where(eq(modules.courseId, courseId))
+    .innerJoin(lessons, eq(lessons.moduleId, modules.id))
+    .where(inArray(modules.courseId, courseIds))
+    .groupBy(modules.courseId)
     .all();
+  return new Map(rows.map((row) => [row.courseId, row.count]));
+}
 
-  if (courseModules.length === 0) return 0;
-
-  const count = db
-    .select({ count: sql<number>`count(*)` })
-    .from(lessons)
-    .where(or(...courseModules.map((m) => eq(lessons.moduleId, m.id)))!)
-    .get();
-
-  return count?.count ?? 0;
+function getPublishedCatalogueSize() {
+  return (
+    db
+      .select({
+        courses: count(),
+        categories: countDistinct(courses.categoryId),
+      })
+      .from(courses)
+      .where(eq(courses.status, CourseStatus.Published))
+      .get() ?? { courses: 0, categories: 0 }
+  );
 }
 
 const HERO_CARD_POSITIONS = [
@@ -135,19 +146,22 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const courses = buildCourseQuery(
+  const featuredCourses = buildCourseQuery(
     null,
     null,
     CourseStatus.Published,
     "newest",
-    50,
+    HERO_CARD_POSITIONS.length,
     0
   );
-  const featured = courses.slice(0, 3).map((course) => ({
+  const lessonCounts = getLessonCountsByCourse(
+    featuredCourses.map((course) => course.id)
+  );
+  const featured = featuredCourses.map((course) => ({
     ...course,
-    lessonCount: getLessonCountForCourse(course.id),
+    lessonCount: lessonCounts.get(course.id) ?? 0,
   }));
-  const categories = getAllCategories();
+  const catalogueSize = getPublishedCatalogueSize();
   const users = getAllUsers();
   const currentUserId = await identity.currentUserId(request);
   const currentUser = currentUserId ? getUserById(currentUserId) : null;
@@ -156,8 +170,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     featuredCourses: featured,
-    totalCourses: courses.length,
-    totalCategories: categories.length,
+    totalCourses: catalogueSize.courses,
+    totalCategories: catalogueSize.categories,
     // The DevUI's user switch lists everyone, so only send it with dev tools.
     devTools: identity.devTools,
     users: identity.devTools
