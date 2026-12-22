@@ -398,12 +398,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <footer className="border-t border-border py-12">
         <div className="mx-auto max-w-6xl px-6">
-          <div>
-            <p className="font-bold tracking-tight">Cadence</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Learn to code, at your own pace.
-            </p>
-          </div>
+          <p className="font-bold tracking-tight">Cadence</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Learn to code, at your own pace.
+          </p>
         </div>
       </footer>
 
