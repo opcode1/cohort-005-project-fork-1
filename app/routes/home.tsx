@@ -17,12 +17,6 @@ import {
   Moon,
   Sun,
   Sparkles,
-  Layers,
-  ListChecks,
-  LineChart,
-  NotebookPen,
-  MessagesSquare,
-  Globe,
 } from "lucide-react";
 import { CourseImage } from "~/components/course-image";
 import { DevUI } from "~/components/dev-ui";
@@ -128,45 +122,6 @@ const HERO_CARD_POSITIONS = [
   "top-0 left-0 z-30 -rotate-3",
   "top-36 right-0 z-20 rotate-3",
   "bottom-0 left-12 z-10 -rotate-1",
-];
-
-const FEATURES = [
-  {
-    icon: Layers,
-    title: "Structured modules",
-    description:
-      "Each course is broken into modules and bite-sized lessons, so you always know what's next.",
-  },
-  {
-    icon: ListChecks,
-    title: "Quizzes that check your understanding",
-    description:
-      "Test yourself as you go and find the gaps before they slow you down.",
-  },
-  {
-    icon: LineChart,
-    title: "Progress you can see",
-    description:
-      "Continue learning from your dashboard and watch each course fill in as you complete lessons.",
-  },
-  {
-    icon: NotebookPen,
-    title: "Your private notes",
-    description:
-      "Keep notes beside every lesson and bookmark the ones you want to come back to.",
-  },
-  {
-    icon: MessagesSquare,
-    title: "Ask the instructor",
-    description:
-      "Stuck on a lesson? Join the discussion and get answers from the people who wrote it.",
-  },
-  {
-    icon: Globe,
-    title: "Fair regional pricing",
-    description:
-      "Courses with regional pricing adjust to where you live, so they are within reach wherever you are.",
-  },
 ];
 
 export function meta() {
@@ -359,36 +314,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </div>
             </div>
           )}
-        </div>
-      </section>
-
-      <section className="border-y border-border bg-muted/40 py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
-              What you get
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              Everything you need to actually finish a course
-            </h2>
-            <p className="mt-4 text-muted-foreground">
-              Not a pile of videos. Every course is a guided path with the tools
-              to keep you moving and the support to get you unstuck.
-            </p>
-          </div>
-          <div className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, description }) => (
-              <div key={title}>
-                <div className="flex size-11 items-center justify-center rounded-xl bg-background shadow-sm ring-1 ring-border">
-                  <Icon className="size-5 text-violet-600 dark:text-violet-400" />
-                </div>
-                <h3 className="mt-5 font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {description}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
