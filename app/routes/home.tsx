@@ -17,7 +17,6 @@ import {
   Moon,
   Sun,
   Sparkles,
-  CheckCircle2,
   Layers,
   ListChecks,
   LineChart,
@@ -328,18 +327,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 </Link>
               </Button>
             </div>
-            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
-              {[
-                "Self-paced, no deadlines",
-                `${REFUND_WINDOW_DAYS}-day refund window`,
-                "Fair regional pricing",
-              ].map((promise) => (
-                <li key={promise} className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-500" />
-                  {promise}
-                </li>
-              ))}
-            </ul>
           </div>
 
           {featuredCourses.length > 0 && (
